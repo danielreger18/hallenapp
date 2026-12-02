@@ -97,19 +97,32 @@ input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--grn)}
 .empty{margin:6px 16px;color:var(--mut);font-size:14px}
 .join{padding:40px 16px}
 .join h1{font:700 40px/1.05 Oswald,sans-serif;text-transform:uppercase;margin:0 0 10px}
+.tabs.six{grid-template-columns:repeat(6,1fr)}.tabs.six button{font-size:12px;padding:0 2px}
+.tabs.three{grid-template-columns:repeat(3,1fr)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 12px}
+.duo .score{margin:0}.duo .score .n{font-size:clamp(28px,9vw,40px)}
+.bk.st .t{opacity:.55}.bk.st .t>span:first-child{text-decoration:line-through}
+.edit{margin:4px 12px 10px;padding:12px;border-radius:12px;border:1px solid var(--yel);background:#24211f}
+.edit form.f{margin:0}
+textarea{font:16px Inter,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--brd);border-radius:10px;padding:8px 12px;width:100%;min-height:64px}
+.rep{width:calc(100% - 24px);margin:0 12px;border-collapse:collapse;font-size:14px}
+.rep th,.rep td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.rep th{font:500 12px Oswald,sans-serif;text-transform:uppercase;color:var(--mut)}
+.rep td.n,.rep th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rep tr.sum td{font-weight:700;border-top:2px solid var(--brd)}
+.open{margin:6px 12px;border-radius:14px;border:2px dashed var(--yel);padding:14px 16px;text-align:center}
+.open b{font:700 22px Oswald,sans-serif;text-transform:uppercase;color:var(--yel);display:block}
+.ov .pdf{background:var(--card);padding:20px;border-radius:12px;text-align:center}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="supabase.js"></script>
-<div id="print"></div>
 <script>
 {
 /* ---------- Online-Konfiguration (Publishable key ist öffentlich, Schutz über RLS) ---------- */
 const CFG={url:'https://bnpfkgwyfzvssqxkheqb.supabase.co',key:'sb_publishable_Bnh2O0H2PP8GEOHJlHcDzg_cLx4C-Ii'};
-const ONLINE=!!(CFG.url&&window.supabase)&&!/[?&]demo\b/.test(location.search);
-/* ---------- Speicher (Demo: nur dieses Gerät) ---------- */
-const KEY='hallenapp-v1', mem={};
+const mem={};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}};
 
 /* ---------- Datum & Format ---------- */
@@ -117,44 +130,28 @@ const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
-const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'],WDL=['','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
 const fd=s=>{const d=pd(s);return WD[d.getDay()]+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'};
 const fdy=s=>{const d=pd(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
-const eur=n=>{const r=Math.round(n*100)/100;return r.toLocaleString('de-DE',{minimumFractionDigits:r%1?2:0,maximumFractionDigits:2})+' €'};
+const eur=n=>{const r=Math.round(n*100)/100;return r.toLocaleString('de-DE',{minimumFractionDigits:r%1?2:0,maximumFractionDigits:2})+' €'};
+const eur2=n=>(Math.round(n*100)/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sum=a=>a.reduce((t,x)=>t+(+x.amt||0),0);
-const uid=()=>Math.random().toString(36).slice(2,9);
-const num=v=>{let x=String(v).trim().replace(/\s|€/g,'');
+const r2=n=>Math.round(n*100)/100;
+const num=v=>{let x=String(v??'').trim().replace(/\s|€/g,'');
   if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(x))x=x.replace(/\./g,'');
   if(!/^-?\d+(\.\d+)?$/.test(x))return NaN;return parseFloat(x)};
-const realToday=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){return ds(new Date())}};
+const berlin=()=>{try{return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date()).replace('T',' ')}catch(e){const d=new Date();return ds(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}};
+const today=()=>berlin().slice(0,10);
+const fail=m=>{throw new Error(m)};
+const MN=['Jan.','Feb.','März','April','Mai','Juni','Juli','Aug.','Sep.','Okt.','Nov.','Dez.'];
+const MNL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const mLabel=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4);
 
-/* ---------- Beispieldaten ---------- */
-function seed(){
-  const names=['Ali','Ben','Chris','Daniel','Emre','Felix','Hakan','Jonas','Kai','Lukas','Marco','Niko','Omar','Paul','Robin','Sven','Tim','Yusuf','Zoran','Leon'];
-  const members=names.map((n,i)=>({id:'m'+i,name:n,flat:null,active:true,helper:i===7}));
-  const s={v:3,
-    set:{price:2,flatPrice:30,flatFrom:'2026-11-30',flatUntil:'2026-12-31',max:18,start:'20:00',end:'22:00',anchor:'2026-11-30',locMo:'Isengarten-Halle',locDi:'Wiedenhof-Halle',code:uid()},
-    members,ovr:{},extras:[],sign:{},att:{},pay:[],exp:[],inc:[]};
-  members[16].flat={amount:30,from:'2026-11-30',until:'2026-12-31'}; // Tim zahlt pauschal
-  members.push({id:'k1',name:'Lina',flat:null,active:true,guardian:'m1'}); // Ben bringt Lina mit (ohne Handy)
-  s.sign['2026-11-30']=names.slice(0,19).map((_,i)=>'m'+i);       // 19 Zusagen: 18 + 1 Warteliste
-  s.sign['2026-12-01']=['m0','m1','k1','m2','m4','m7','m9','m10','m13','m19'];
-  s.sign['2026-12-07']=['m1','m3','m7','m11','m12'];
-  s.att['2026-11-30']={};
-  ['m0','m1','m2','m4','m5','m9','m16'].forEach(id=>s.att['2026-11-30'][id]={self:true,ovr:null,price:2});
-  s.pay.push({id:uid(),mid:'m16',amt:30,date:'2026-11-30',note:'Pauschale'});
-  s.exp.push({id:uid(),label:'Hallenmiete Nov.–Dez. (Beispielbetrag)',cat:'Hallenmiete',amount:400,date:'2026-12-31',monthly:false,end:null,receipt:null});
-  s.exp.push({id:uid(),label:'Ballpumpe',cat:'Material',amount:12,date:'2026-11-30',monthly:false,end:null,receipt:null});
-  return s;
-}
-let S; if(ONLINE)S={v:2,set:{price:2,flatPrice:30,flatFrom:'2026-11-30',flatUntil:'2026-12-31',max:18,start:'20:00',end:'22:00',anchor:'2026-11-30',locMo:'',locDi:'',code:''},members:[],ovr:{},extras:[],sign:{},att:{},pay:[],exp:[],inc:[]};
-else{try{S=JSON.parse(ls.get(KEY))}catch(e){} if(!S||S.v!==3){S=seed();ls.set(KEY,JSON.stringify(S))}}
-if(!S.inc)S.inc=[];
-let ui; try{ui=JSON.parse(ls.get(KEY+'-ui'))}catch(e){} ui=Object.assign({who:'admin',tab:'termine',sel:null,sim:'2026-11-30',confirm:null,msg:null},ui||{});
-if(ONLINE){ui.who='loading';ui.sim=null}
-const save=()=>{if(ONLINE)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(e&&e.name==='QuotaExceededError'){try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(_){}flash('Speicher voll – letzte Änderung NICHT gespeichert. Ohne Beleg erneut versuchen.')}else ls.set(KEY,JSON.stringify(S))}ls.set(KEY+'-ui',JSON.stringify({who:ui.who,tab:ui.tab,sim:ui.sim}))};
-const today=()=>ui.sim||realToday();
+/* ---------- Zustand ---------- */
+const emptyS=()=>({set:{max:18,start:'20:00',end:'22:00',anchor:'2026-11-30',locMo:'',locDi:'',openDow:6,openTime:'15:00',code:''},
+  members:[],ovr:{},extras:[],sign:{},att:{},attPrice:{},pay:[],bk:[],cats:[],ms:null,prices:null});
+let S=emptyS();
+let ui={who:'loading',tab:ls.get('halle-tab')||'termine',sel:null,confirm:null,msg:null,drafts:{},year:null,month:null,edit:null,dep:null,person:null};
 
 /* ---------- Termine ---------- */
 function sportOf(date){
@@ -179,86 +176,88 @@ const present=(sid,mid)=>{const a=att(sid,mid);return !!a&&(a.ovr??a.self)};
 const presentCount=sid=>Object.keys(S.att[sid]||{}).filter(m=>present(sid,m)).length;
 const member=id=>S.members.find(m=>m.id===id);
 const nm=id=>member(id)?.name||'?';
-const canSeeWait=mid=>mid==='admin'||!!member(mid)?.helper; // Onkel + freigeschaltete Helfer
 const status=(sid,mid)=>{const i=list(sid).indexOf(mid);return i<0?null:i<S.set.max?'conf':'wait'};
+/* Anmeldefenster: Wochentag openDow (1=Mo … 7=So) vor der Woche des Termins, openTime Berliner Zeit */
+function opensAt(date){const iso=(pd(date).getDay()+6)%7+1,mon=add(date,-(iso-1));return {date:add(mon,-(8-S.set.openDow)),time:S.set.openTime}}
+const isOpen=date=>{const o=opensAt(date);return berlin().slice(0,16)>=o.date+' '+o.time};
+const openLabel=date=>{const o=opensAt(date);return fd(o.date)+' '+o.time+' Uhr'};
 
-function join(sid,mid){if(!list(sid).includes(mid))S.sign[sid]=[...list(sid),mid];return status(sid,mid)}
-function leave(sid,mid){const was=conf(sid);S.sign[sid]=list(sid).filter(x=>x!==mid);
-  const a=att(sid,mid);if(a&&a.ovr==null)delete S.att[sid][mid];
-  const moved=conf(sid).filter(x=>!was.includes(x));return moved}
-function setAtt(sid,mid,patch){S.att[sid]=S.att[sid]||{};const a=S.att[sid][mid]||{self:false,ovr:null,price:S.set.price};Object.assign(a,patch);S.att[sid][mid]=a}
-
-/* ---------- Geld ---------- */
-function ledger(mid){const m=member(mid),items=[];
+/* ---------- Geld (nur Kasse) ---------- */
+const kasse=()=>role==='kasse';
+function ledger(mid){const m=member(mid),items=[],P=S.prices||{price:0};
   for(const sid in S.att){const a=S.att[sid][mid];if(!a||!(a.ovr??a.self))continue;const s=getS(sid);if(!s||s.cancelled||s.date>today())continue;
     const f=m.flat;if(f&&s.date>=f.from&&s.date<=f.until)continue;
-    items.push({date:s.date,label:'Besuch '+s.sport,amt:a.price})}
+    items.push({date:s.date,label:'Besuch '+s.sport,amt:S.attPrice[sid+'|'+mid]??P.price})}
   if(m.flat)items.push({date:m.flat.from,label:'Pauschale bis '+fdy(m.flat.until),amt:m.flat.amount});
-  items.sort((a,b)=>a.date.localeCompare(b.date));
-  const paid=S.pay.filter(p=>p.mid===mid&&p.date<=today());
-  const due=sum(items),got=sum(paid);return {items,paid,due,got,open:Math.round((due-got)*100)/100}}
-function occ(e,until){if(!e.monthly)return e.date<=until?[{date:e.date,amt:e.amount}]:[];
-  const out=[],[y,m,d]=e.date.split('-').map(Number);
-  for(let i=0;i<600;i++){const yy=y+Math.floor((m-1+i)/12),mm=(m-1+i)%12,last=new Date(yy,mm+1,0).getDate();
-    const dt=yy+'-'+pad(mm+1)+'-'+pad(Math.min(d,last));if(dt>until||(e.end&&dt>e.end))break;out.push({date:dt,amt:e.amount})}
-  return out}
-const CATS=['Hallenmiete','Material','Sonstiges'];
-/* Kassenbuch: alle gebuchten Ein- und Ausgaben bis heute, chronologisch */
-function book(){const t=today(),rows=[];
-  S.pay.forEach(p=>{if(p.date<=t)rows.push({date:p.date,kind:'in',cat:'Teilnehmerbeitrag',text:nm(p.mid)+(p.note?' · '+p.note:''),amt:p.amt,ref:'p:'+p.id})});
-  S.inc.forEach(i=>{if(i.date<=t)rows.push({date:i.date,kind:'in',cat:i.cat||'Sonstige Einnahme',text:i.label,amt:i.amount,ref:'i:'+i.id,receipt:i.receipt})});
-  S.exp.forEach(e=>occ(e,t).forEach(o=>rows.push({date:o.date,kind:'out',cat:e.cat||'Sonstiges',text:e.label+(e.monthly?' ('+fd(o.date).slice(3)+')':''),amt:o.amt,ref:'e:'+e.id,receipt:e.receipt})));
-  rows.sort((a,b)=>a.date.localeCompare(b.date)||(a.kind==='in'?-1:1));
-  let bal=0;rows.forEach(r=>{bal+=r.kind==='in'?r.amt:-r.amt;r.bal=Math.round(bal*100)/100});return rows}
-/* geplante Ausgaben nach heute bis Ende des Zeitraums (z. B. Hallenmiete am Ende) */
-function planned(){const t=today(),hz=S.exp.reduce((m,e)=>!e.monthly&&e.date>m?e.date:m,S.set.flatUntil),out=[];
-  S.exp.forEach(e=>occ(e,hz).forEach(o=>{if(o.date>t)out.push({e,date:o.date,amt:o.amt})}));return out.sort((a,b)=>a.date.localeCompare(b.date))}
-function kasse(){const B=book(),inc=B.filter(r=>r.kind==='in').reduce((t,r)=>t+r.amt,0),out=B.filter(r=>r.kind==='out').reduce((t,r)=>t+r.amt,0);return {inc,out,bal:Math.round((inc-out)*100)/100}}
-
-/* ---------- Bausteine ---------- */
-const flash=t=>{ui.msg=t;clearTimeout(flash.t);flash.t=setTimeout(()=>{ui.msg=null;render()},3200)};
-const sure=(key,label,act,id,x='',cls='mk red')=>ui.confirm===key
-  ?`<button class="${cls} on" data-a="${act}" data-id="${esc(id)}" data-x="${esc(x)}">Sicher?</button>`
-  :`<button class="${cls}" data-a="ask" data-id="${esc(key)}">${label}</button>`;
-const nameGrid=(sid,me)=>{const c=conf(sid);if(!c.length)return '<p class="empty">Noch keine Zusagen.</p>';
-  return `<div class="grid">${c.map(id=>`<div class="${present(sid,id)?'d':'c'}${id===me?' me':''}"><i></i>${esc(dn(id))}</div>`).join('')}</div>
-  <div class="leg"><span><i class="dot c"></i>zugesagt</span><span><i class="dot d"></i>da</span></div>`};
-const waitList=sid=>{const w=wait(sid);return w.length?`<div class="h"><span>Warteliste</span><span>${w.length}</span></div>`+w.map((id,i)=>`<div class="row"><span class="t">${i+1}. ${esc(dn(id))}</span></div>`).join(''):''};
-const sessLine=s=>`${fd(s.date)} · ${esc(s.start)}–${esc(s.end)} Uhr`;
-
-function demoBar(){const opts=[`<option value="admin"${ui.who==='admin'?' selected':''}>Verwalter (Onkel)</option>`,
-  ...S.members.filter(m=>m.active&&!m.guardian).map(m=>`<option value="${esc(m.id)}"${ui.who===m.id?' selected':''}>${esc(m.name)}</option>`),
-  `<option value="new"${ui.who==='new'?' selected':''}>Neu über Einladungslink</option>`].join('');
-  return `<div class="demo"><b>Demo</b><label class="sm" style="display:flex;gap:6px;align-items:center">Ansicht <select data-c="who">${opts}</select></label>
-  <label class="sm" style="display:flex;gap:6px;align-items:center">Heute ist <input type="date" data-c="sim" value="${esc(ui.sim||realToday())}"></label>
-  ${sure('reset','Zurücksetzen','reset','', '', 'mk gr')}</div>`}
-
-/* ---------- Teilnehmer ---------- */
-function viewJoin(){return `<div class="join"><div class="os mut">Einladung</div><h1>Hallensport<br>Mo & Di</h1>
-  <p class="mut">20–22 Uhr · Fußball und Volleyball im Wechsel. Gib deinen Namen ein, dann kannst du zusagen.</p>
-  <form class="f" data-f="join" style="margin:18px 0 0"><label>Dein Name<input name="name" required maxlength="30" autocomplete="given-name"></label><button class="on">Mitmachen</button></form>${ONLINE?'<p style="margin-top:22px"><button class="mk gr" data-a="toClaim">Ich war schon dabei (Geräte-Code)</button></p>':''}</div>`}
-
+  const paid=S.pay.filter(p=>p.mid===mid);
+  const due=items.reduce((t,x)=>t+x.amt,0),got=paid.reduce((t,x)=>t+x.amt,0);return {items,paid,due,got,open:r2(due-got)}}
 const kids=mid=>S.members.filter(m=>m.active&&m.guardian===mid);
 const kidsAll=mid=>S.members.filter(m=>m.guardian===mid);
 const people=mid=>[mid,...kids(mid).map(k=>k.id)];
 const peopleAll=mid=>[mid,...kidsAll(mid).map(k=>k.id)];
 const payer=mid=>member(mid)?.guardian||mid;
 const dn=id=>{const m=member(id);return m&&m.guardian?m.name+' ('+nm(m.guardian)+')':nm(id)};
-/* Knopf "kommt" für eine Person (ich oder Mitkommende) */
+const isBar=b=>b.pay_method==='Bar';
+/* Buchungen chronologisch mit laufendem Saldo (Bar + Konto zusammen, ab Anfangsbestand) */
+function journal(){const ms=S.ms||{opening_cash:0,opening_bank:0};let bal=r2(+ms.opening_cash + +ms.opening_bank);
+  return S.bk.slice().sort((a,b)=>a.day.localeCompare(b.day)||a.year-b.year||a.seq-b.seq).map(b=>{
+    if(!b.cancelled&&b.kind!=='transfer')bal=r2(bal+(b.kind==='in'?b.amount:-b.amount));return {...b,bal}})}
+function balances(until){const ms=S.ms||{opening_cash:0,opening_bank:0};let cash=+ms.opening_cash,bank=+ms.opening_bank;
+  S.bk.forEach(b=>{if(b.cancelled||(until&&b.day>until))return;
+    if(b.kind==='transfer'){cash-=b.amount;bank+=b.amount}
+    else{const v=b.kind==='in'?b.amount:-b.amount;if(isBar(b))cash+=v;else bank+=v}});
+  return {cash:r2(cash),bank:r2(bank),tot:r2(cash+bank)}}
+const catKind=c=>S.cats.find(x=>x.name===c)?.kind;
+const yearsOf=()=>{const ys=new Set(S.bk.map(b=>b.year));ys.add(+today().slice(0,4));return [...ys].sort((a,b)=>b-a)};
+const kindLbl=b=>b.kind==='transfer'?'Umbuchung':b.kind==='in'?'Einnahme':'Ausgabe';
+function yearReport(y){const rows=S.bk.filter(b=>b.year===y&&!b.cancelled&&b.kind!=='transfer');
+  const cats=S.cats.map(c=>{const xs=rows.filter(b=>b.category===c.name);const s=r2(xs.reduce((t,b)=>t+b.amount,0));return {...c,sum:s,n:xs.length}}).filter(c=>c.n);
+  const inS=r2(cats.filter(c=>c.kind==='in').reduce((t,c)=>t+c.sum,0)),outS=r2(cats.filter(c=>c.kind==='out').reduce((t,c)=>t+c.sum,0));
+  cats.forEach(c=>{const base=c.kind==='in'?inS:outS;c.avg=c.n?r2(c.sum/c.n):0;c.share=base?c.sum/base:0});
+  const months=[];for(let m=1;m<=12;m++){const k=y+'-'+pad(m),xs=rows.filter(b=>b.day.startsWith(k));
+    const i=r2(xs.filter(b=>b.kind==='in').reduce((t,b)=>t+b.amount,0)),o=r2(xs.filter(b=>b.kind==='out').reduce((t,b)=>t+b.amount,0));months.push({k,i,o,n:xs.length})}
+  const start=balances(add(y+'-01-01',-1)),end=balances(y+'-12-31');
+  return {cats,inS,outS,res:r2(inS-outS),months,start,end}}
+
+/* ---------- Bausteine ---------- */
+const flash=t=>{ui.msg=t;clearTimeout(flash.t);flash.t=setTimeout(()=>{ui.msg=null;document.querySelector('.toast')?.remove()},3500)};
+const sure=(key,label,act,id,x='',cls='mk red')=>ui.confirm===key
+  ?`<button type="button" class="${cls} on" data-a="${act}" data-id="${esc(id)}" data-x="${esc(x)}">Sicher?</button>`
+  :`<button type="button" class="${cls}" data-a="ask" data-id="${esc(key)}">${label}</button>`;
+const nameGrid=(sid,me)=>{const c=conf(sid);if(!c.length)return '<p class="empty">Noch keine Zusagen.</p>';
+  return `<div class="grid">${c.map(id=>`<div class="${present(sid,id)?'d':'c'}${id===me?' me':''}"><i></i>${esc(dn(id))}</div>`).join('')}</div>
+  <div class="leg"><span><i class="dot c"></i>zugesagt</span><span><i class="dot d"></i>da</span></div>`};
+const canSeeWait=mid=>isStaff||!!member(mid)?.helper;
+const waitList=sid=>{const w=wait(sid);return w.length?`<div class="h"><span>Warteliste</span><span>${w.length}</span></div>`+w.map((id,i)=>`<div class="row"><span class="t">${i+1}. ${esc(dn(id))}</span></div>`).join(''):''};
+const sessLine=s=>`${fd(s.date)} · ${esc(s.start)}–${esc(s.end)} Uhr`;
+
+/* ---------- Teilnehmer ---------- */
+function viewJoin(){return `<div class="join"><div class="os mut">Einladung</div><h1>Hallensport<br>Mo & Di</h1>
+  <p class="mut">20–22 Uhr · Fußball und Volleyball im Wechsel. Gib deinen Namen ein, dann kannst du dich eintragen.</p>
+  <form class="f" data-f="join" style="margin:18px 0 0"><label>Dein Name<input name="name" required maxlength="30" autocomplete="given-name"></label><button class="on">Mitmachen</button></form><p style="margin-top:22px"><button type="button" class="mk gr" data-a="toClaim">Ich war schon dabei (Geräte-Code)</button></p></div>`}
+
 function comeBtn(s,who,self,big){const st=status(s.id,who),c=conf(s.id).length,here=present(s.id,who),x=self?'':esc(who);
   const cls=big?'':'mk ';
   if(st==='conf')return here?`<button class="${cls}" disabled>${self?'Zugesagt':'Kommt'} ✓</button>`:`<button class="${cls}on" data-a="leave" data-id="${esc(s.id)}" data-x="${x}">${big?'Absagen':self?'Komme ✓':'Kommt ✓'}</button>`;
   if(st==='wait')return `<button class="${cls}${big?'':'gr'}" data-a="leave" data-id="${esc(s.id)}" data-x="${x}">Warteliste ${list(s.id).indexOf(who)-S.set.max+1}${big?' · raus':''}</button>`;
+  if(!isOpen(s.date))return `<button class="${cls}${big?'':'gr'}" disabled>ab ${esc(openLabel(s.date))}</button>`;
   return `<button class="${cls}${big?'on':''}" data-a="join" data-id="${esc(s.id)}" data-x="${x}">${c>=S.set.max?'Warteliste':self?'Ich komme':'Kommt mit'}</button>`}
 function hereBtn(s,who,self,big){const st=status(s.id,who),c=conf(s.id).length,x=self?'':esc(who),cls=big?'':'mk ';
   if(present(s.id,who))return `<button class="${cls}${big?'go':'on'}" data-a="unhere" data-id="${esc(s.id)}" data-x="${x}">${self?'Ich bin da':'Da'} ✓</button>`;
   return `<button class="${cls}" data-a="here" data-id="${esc(s.id)}" data-x="${x}" ${s.date===today()&&st!=='wait'&&(st==='conf'||c<S.set.max)?'':'disabled'}>${self?'Ich bin da':'Da'}</button>`}
+function pushCard(){
+  if(pushState==='on')return `<div class="row"><span class="t">Mitteilung bei Freischaltung<small>Ist an. Du bekommst ${esc(WDL[S.set.openDow])} ${esc(S.set.openTime)} Uhr Bescheid.</small></span>${isStaff?'<button type="button" class="mk gr" data-a="pushTest">Test</button>':''}<button type="button" class="mk on" data-a="pushOff">An ✓</button></div>`;
+  if(pushState==='off')return `<div class="row"><span class="t">Mitteilung bei Freischaltung<small>Bekomme ${esc(WDL[S.set.openDow])} ${esc(S.set.openTime)} Uhr eine Nachricht, sobald man sich eintragen kann.</small></span><button type="button" class="mk" data-a="pushOn">Einschalten</button></div>`;
+  if(pushState==='ios-install')return `<div class="note">Mitteilungen auf dem iPhone: In Safari unten auf „Teilen“ → „Zum Home-Bildschirm“ tippen und die App von dort öffnen (ab iOS 16.4). Dann erscheint hier „Einschalten“.</div>`;
+  if(pushState==='denied')return `<div class="note">Mitteilungen sind für diese Seite blockiert. Bitte in den Browser-/Handy-Einstellungen erlauben.</div>`;
+  return ''}
 function viewMember(mid){const m=member(mid);if(!m)return viewJoin();
   const t=today(),up=sessions(t,add(t,27));const focus=up.find(s=>!s.cancelled)||up[0];
   const sw=canSeeWait(mid),ks=kids(mid);
   let h=`<div class="top"><div><h1>${focus?esc(focus.sport):'Keine Termine'}</h1>${focus?`<div class="mut sm">${focus.date===t?'Heute, ':''}${sessLine(focus)}<br>${esc(focus.loc)}</div>`:''}</div><div class="mut sm">${esc(m.name)}${m.helper?'<br>Helfer':''}</div></div>`;
-  if(focus){const sid=focus.id,st=status(sid,mid),isToday=focus.date===t,c=conf(sid).length;
+  if(focus){const sid=focus.id,isToday=focus.date===t,c=conf(sid).length,open=isOpen(focus.date),mine=people(mid).some(id=>status(sid,id));
     h+=focus.cancelled?`<div class="score"><div class="os">Abgesagt</div><div class="n">–</div><small class="mut">Dieser Termin fällt aus.</small></div>`
+     :!open&&!mine?`<div class="open"><span class="mut sm">Eintragen ab</span><b>${esc(openLabel(focus.date))}</b><small class="mut">Wer zuerst kommt, ist dabei (max. ${S.set.max}). Danach Warteliste.</small></div>`
      :isToday?`<div class="score"><div class="os">Heute in der Halle</div><div class="n">${presentCount(sid)}</div><small class="mut">von ${c} Zusagen · max. ${S.set.max}</small></div>`
      :`<div class="score"><div class="os">Zusagen</div><div class="n">${c}<span>/${S.set.max}</span></div><small class="mut">${sw&&wait(sid).length?wait(sid).length+' auf der Warteliste':c>=S.set.max?'voll':(S.set.max-c)+' Plätze frei'}</small></div>`;
     if(!focus.cancelled){
@@ -269,48 +268,46 @@ function viewMember(mid){const m=member(mid);if(!m)return viewJoin();
     }
     h+=`<div class="h"><span>${isToday?'Wer ist da':'Wer kommt'}</span><span>${c}/${S.set.max}</span></div>`+nameGrid(sid,mid)+(sw?waitList(sid):'');
   }
+  h+=pushCard();
   const rest=up.filter(s=>s!==focus).slice(0,6);
-  h+=`<div class="h"><span>Nächste Termine</span></div>`+(rest.length?rest.map(s=>{const c=conf(s.id).length;
+  h+=`<div class="h"><span>Nächste Termine</span></div>`+(rest.length?rest.map(s=>{const c=conf(s.id).length,open=isOpen(s.date);
     const b=s.cancelled?`<span class="pill r">Abgesagt</span>`:comeBtn(s,mid,true,false);
-    const kb=!s.cancelled&&ks.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 12px 6px;padding:0 4px 8px;border-bottom:1px solid var(--line)">${ks.map(k=>{const st=status(s.id,k.id);
-      return `<button class="mk${st==='conf'?' on':st==='wait'?' gr':''}" style="min-height:38px" data-a="${st?'leave':'join'}" data-id="${esc(s.id)}" data-x="${esc(k.id)}">${esc(k.name)}${st==='conf'?' ✓':st==='wait'?' · W'+(list(s.id).indexOf(k.id)-S.set.max+1):' +'}</button>`}).join('')}</div>`:'';
+    const kb=!s.cancelled&&ks.length&&(open||ks.some(k=>status(s.id,k.id)))?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 12px 6px;padding:0 4px 8px;border-bottom:1px solid var(--line)">${ks.map(k=>{const st=status(s.id,k.id);
+      return `<button class="mk${st==='conf'?' on':st==='wait'?' gr':''}" style="min-height:38px" data-a="${st?'leave':'join'}" data-id="${esc(s.id)}" data-x="${esc(k.id)}"${!st&&!open?' disabled':''}>${esc(k.name)}${st==='conf'?' ✓':st==='wait'?' · W'+(list(s.id).indexOf(k.id)-S.set.max+1):' +'}</button>`}).join('')}</div>`:'';
     return `<div class="row"${kb?' style="border-bottom:0"':''}><span class="t${s.cancelled?' x':''}">${fd(s.date)} · ${esc(s.sport)}<small>${esc(s.loc)} · ${c}/${S.set.max}${sw&&wait(s.id).length?' · '+wait(s.id).length+' warten':''}</small></span>${b}</div>${kb}`}).join(''):'<p class="empty">Keine weiteren Termine.</p>');
+  h+=`<p class="empty sm">Eintragen geht jeweils ab ${esc(WDL[S.set.openDow])} ${esc(S.set.openTime)} Uhr für die Termine der Folgewoche.</p>`;
   h+=`<div class="h"><span>Meine Mitkommenden</span><span>${ks.length}</span></div>`+
-    ks.map(k=>`<div class="row"><span class="t">${esc(k.name)}<small>${k.flat?'Pauschale':eur(S.set.price)+' pro Besuch'}</small></span>${sure('rk'+k.id,'Entfernen','removeKid',k.id,'','mk gr')}</div>`).join('')+
+    ks.map(k=>`<div class="row"><span class="t">${esc(k.name)}</span>${sure('rk'+k.id,'Entfernen','removeKid',k.id,'','mk gr')}</div>`).join('')+
     `<form class="f" data-f="addKid" style="margin-top:8px"><label>Person ohne Handy, z. B. dein Kind<div style="display:flex;gap:8px"><input name="name" required maxlength="30" placeholder="Name"><button class="mk" style="min-height:46px">Dazu</button></div></label></form>
-    <p class="empty sm">Jede Person belegt einen eigenen Platz und kostet wie alle anderen. Die Beträge siehst du hier gesammelt.</p>`;
-  const Ls=peopleAll(mid).map(id=>({id,L:ledger(id)})).filter(x=>x.id===mid||member(x.id).active||x.L.open||x.L.items.length),open=Math.round(Ls.reduce((a,x)=>a+x.L.open,0)*100)/100;
-  h+=`<div class="h"><span>Mein Geld</span><span>nur für dich</span></div>
-  <div class="owe${open<=0?' ok':''}"><span>${open<0?'Guthaben':'Offener Betrag'}${ks.length?' (mit Mitkommenden)':''}<small class="mut" style="display:block;font-size:13px">${m.flat?'Pauschale '+eur(m.flat.amount)+' bis '+fdy(m.flat.until):eur(S.set.price)+' pro Besuch, nur wenn jemand da war'}</small></span><b>${eur(Math.abs(open))}</b></div>`;
-  h+=`<p class="empty sm">Bezahlt wird nicht in der App, sondern direkt beim Verwalter. Er hakt deine Zahlung dann hier ab.</p>`;
-  if(Ls.length>1)h+=`<div class="cats" style="margin-bottom:8px">${Ls.map(x=>`<span>${esc(x.id===mid?'Ich':nm(x.id))}</span><span>${eur(x.L.open)}</span>`).join('')}</div>`;
-  const hist=Ls.flatMap(({id,L})=>{const pre=Ls.length>1?(id===mid?'Ich':nm(id))+': ':'';
-    return [...L.items.map(i=>({...i,label:pre+i.label,k:'c'})),...L.paid.map(p=>({date:p.date,label:pre+'Bezahlt',amt:p.amt,k:'p'}))]}).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
-  h+=hist.map(i=>`<div class="row"><span class="t">${esc(i.label)}<small>${fdy(i.date)}</small></span><span class="amt"${i.k==='p'?' style="color:var(--grn)"':''}>${i.k==='p'?'+':''}${eur(i.amt)}</span></div>`).join('');
+    <p class="empty sm">Jede Person belegt einen eigenen Platz. Bezahlt wird nicht in der App, sondern direkt beim Verwalter.</p>`;
   return h}
 
-/* ---------- Verwalter ---------- */
-function viewAdmin(){const tabs=[['termine','Termine'],['kasse','Kasse'],['buch','Buch'],['leute','Leute'],['einst','Einst.']];
-  let h=`<div class="tabs five">${tabs.map(([k,l])=>`<button class="${ui.tab===k?'on':''}" data-a="tab" data-id="${k}">${l}</button>`).join('')}</div>`;
+/* ---------- Verwalter (Admin + Kasse) ---------- */
+function viewAdmin(){const tabs=kasse()?[['termine','Termine'],['kasse','Kasse'],['buch','Buch'],['bericht','Bericht'],['leute','Leute'],['einst','Einst.']]
+    :[['termine','Termine'],['leute','Leute'],['einst','Einst.']];
+  if(!tabs.some(([k])=>k===ui.tab))ui.tab='termine';
+  let h=`<div class="tabs ${tabs.length===6?'six':'three'}">${tabs.map(([k,l])=>`<button class="${ui.tab===k?'on':''}" data-a="tab" data-id="${k}">${l}</button>`).join('')}</div>`;
   if(ui.tab==='termine')h+=ui.sel&&getS(ui.sel)?adminSession(getS(ui.sel)):adminSessions();
   if(ui.tab==='kasse')h+=adminKasse();
   if(ui.tab==='buch')h+=adminBuch();
+  if(ui.tab==='bericht')h+=adminBericht();
   if(ui.tab==='leute')h+=adminLeute();
   if(ui.tab==='einst')h+=adminEinst();
   return h}
 
 function adminSessions(){const t=today(),all=sessions(add(t,-21),add(t,28));
   const row=s=>{const c=conf(s.id).length,w=wait(s.id).length,p=presentCount(s.id);
-    return `<div class="row tap" data-a="sel" data-id="${esc(s.id)}"><span class="t${s.cancelled?' x':''}">${fd(s.date)} · ${esc(s.sport)}${s.date===t?'<span class="pill y">heute</span>':''}${s.extra?'<span class="pill">extra</span>':''}${s.cancelled?'<span class="pill r">abgesagt</span>':''}<small>${esc(s.loc)} · ${esc(s.start)}–${esc(s.end)}</small></span>
+    return `<div class="row tap" data-a="sel" data-id="${esc(s.id)}"><span class="t${s.cancelled?' x':''}">${fd(s.date)} · ${esc(s.sport)}${s.date===t?'<span class="pill y">heute</span>':''}${s.extra?'<span class="pill">extra</span>':''}${s.cancelled?'<span class="pill r">abgesagt</span>':''}${s.date>t&&!isOpen(s.date)?'<span class="pill">ab '+esc(fd(opensAt(s.date).date))+'</span>':''}<small>${esc(s.loc)} · ${esc(s.start)}–${esc(s.end)}</small></span>
     <span class="mut sm" style="text-align:right;white-space:nowrap">${c}/${S.set.max}${w?' +'+w:''}<br>${s.date<=t?p+' da':''}</span></div>`};
   const fut=all.filter(s=>s.date>=t),past=all.filter(s=>s.date<t).reverse();
-  return `<div class="top"><h1>Termine</h1><span class="mut sm">Mo + Di automatisch</span></div>
+  return `<div class="top"><h1>Termine</h1><span class="mut sm">Eintragen ab ${esc(WD[S.set.openDow%7])} ${esc(S.set.openTime)}</span></div>
   ${fut.map(row).join('')||'<p class="empty">Keine kommenden Termine.</p>'}
   <div class="h"><span>Extra-Termin anlegen</span></div>
   <form class="f" data-f="extra"><div class="two"><label>Datum<input type="date" name="date" required value="${esc(t)}"></label>
   <label>Sport<select name="sport"><option>Fußball</option><option>Volleyball</option></select></label></div>
   <div class="two"><label>Beginn<input type="time" name="start" value="${esc(S.set.start)}" required></label><label>Ende<input type="time" name="end" value="${esc(S.set.end)}" required></label></div>
   <label>Ort<input name="loc" value="${esc(S.set.locMo)}" required maxlength="60"></label><button class="on">Extra-Termin speichern</button></form>
+  ${pushCard()}
   ${past.length?`<div class="h"><span>Vergangene Termine</span></div>`+past.map(row).join(''):''}`}
 
 function adminSession(s){const sid=s.id,t=today(),c=conf(sid),w=wait(sid);
@@ -322,9 +319,10 @@ function adminSession(s){const sid=s.id,t=today(),c=conf(sid),w=wait(sid);
     ${ui.confirm==='rm'+id?`<button class="mk red on" data-a="adminLeave" data-id="${esc(sid)}" data-x="${esc(id)}">Sicher?</button>`:`<button class="mk red" data-a="ask" data-id="rm${esc(id)}" aria-label="Von Liste nehmen">✕</button>`}</div>`};
   return `<div class="top"><div><button class="mk gr" data-a="sel" data-id="">← Zurück</button></div><span class="mut sm">${s.extra?'Extra-Termin':'Regeltermin'}</span></div>
   <div class="score"><div class="os">${esc(s.sport)} · ${fd(s.date)}</div><div class="n">${presentCount(sid)}<span>/${c.length}</span></div><small class="mut">da / Zusagen · ${esc(s.start)}–${esc(s.end)} · ${esc(s.loc)}${s.cancelled?' · ABGESAGT':''}</small></div>
+  ${s.date>=t&&!isOpen(s.date)?`<div class="note">Teilnehmer können sich ab ${esc(openLabel(s.date))} eintragen. Du kannst schon jetzt Personen hinzufügen.</div>`:''}
   <div class="ctas">${s.cancelled?`<button class="go" data-a="uncancel" data-id="${esc(sid)}">Wieder ansetzen</button>`:sure('cx'+sid,'Absagen','cancel',sid,'','on')}
   <button data-a="swapSport" data-id="${esc(sid)}">Sport tauschen</button></div>
-  ${!s.cancelled&&presentCount(sid)?`<div class="note">Achtung: Bei Absage werden die ${presentCount(sid)} als „da“ markierten Besuche nicht abgerechnet.</div>`:''}
+  ${!s.cancelled&&presentCount(sid)&&kasse()?`<div class="note">Achtung: Bei Absage werden die ${presentCount(sid)} als „da“ markierten Besuche nicht abgerechnet.</div>`:''}
   <form class="f" data-f="loc" data-id="${esc(sid)}"><label>Ort nur für diesen Termin<div style="display:flex;gap:8px"><input name="loc" value="${esc(s.loc)}" maxlength="60" required><button class="mk" style="min-height:46px">OK</button></div></label></form>
   <div class="h"><span>Zusagen</span><span>${c.length}/${S.set.max}</span></div>
   ${c.map(id=>prow(id,'')).join('')||'<p class="empty">Noch keine Zusagen.</p>'}
@@ -334,120 +332,234 @@ function adminSession(s){const sid=s.id,t=today(),c=conf(sid),w=wait(sid);
   ${s.extra?`<div class="ctas one" style="margin-top:20px">${sure('del'+sid,'Extra-Termin löschen','delExtra',sid,'','')}</div>`:''}
   ${s.date>t?'<div class="note">Anwesenheit kann vorab schon gesetzt werden. Abgerechnet wird nur, wer als „da“ markiert ist.</div>':''}`}
 
-function adminKasse(){const K=kasse(),t=today();const tot=K.inc+K.out||1;
+/* Kasse: Bestände, offene Beträge, Einzahlungen */
+function depositMonths(){const ms=S.ms;if(!ms)return [];const out=[];let m=ms.books_from.slice(0,7);const cur=today().slice(0,7);
+  for(let i=0;i<240&&m<=cur;i++){const xs=S.bk.filter(b=>!b.cancelled&&b.kind!=='transfer'&&isBar(b)&&b.day.startsWith(m));
+    const inn=r2(xs.filter(b=>b.kind==='in').reduce((t,b)=>t+b.amount,0)),out_=r2(xs.filter(b=>b.kind==='out').reduce((t,b)=>t+b.amount,0));
+    const dep=S.bk.find(b=>b.source==='deposit'&&b.source_key===m&&!b.cancelled);
+    out.push({m,inn,out:out_,net:r2(inn-out_),dep});
+    const [y,mm]=m.split('-').map(Number);m=mm===12?(y+1)+'-01':y+'-'+pad(mm+1)}
+  return out.reverse()}
+function adminKasse(){const B=balances(),t=today();
   const groups={};S.members.forEach(m=>{const L=ledger(m.id);if(L.open>0){const g=payer(m.id);(groups[g]=groups[g]||[]).push({m,L})}});
-  const open=Object.entries(groups).map(([g,xs])=>({g,xs,sum:Math.round(xs.reduce((a,x)=>a+x.L.open,0)*100)/100})).sort((a,b)=>b.sum-a.sum);
-  const openSum=open.reduce((s,x)=>s+x.sum,0);
-  const P=planned(),pSum=sum(P),prog=Math.round((K.bal+openSum-pSum)*100)/100,last=P.length?P[P.length-1].date:null;
-  const exps=S.exp.map(e=>({e,o:occ(e,t)})).sort((a,b)=>b.e.date.localeCompare(a.e.date));
-  return `<div class="top"><h1>Kasse</h1><span class="mut sm">nur für dich sichtbar</span></div>
-  <div class="score"><div class="os">Kassenstand heute</div><div class="n" style="${K.bal<0?'color:var(--acc)':''}">${eur(K.bal)}</div>
-  <div class="bar"><i style="width:${K.inc/tot*100}%;background:var(--grn)"></i><i style="width:${K.out/tot*100}%;background:var(--acc)"></i></div>
-  <small class="mut">Einnahmen ${eur(K.inc)} · Ausgaben ${eur(K.out)}</small></div>
-  ${P.length?`<div class="verdict${prog<0?' bad':''}"><div class="os mut sm">Reicht es bis ${fdy(last)}?</div>
-   <div class="big" style="color:${prog<0?'var(--acc)':'var(--grn)'}">${prog<0?'Es fehlen '+eur(-prog):'Reicht · '+eur(prog)+' übrig'}</div>
-   <div class="cats"><span>Kassenstand heute</span><span>${eur(K.bal)}</span><span>+ noch offen bei Teilnehmern</span><span>${eur(openSum)}</span>
-   ${P.map(x=>`<span>− ${esc(x.e.label)} (${fdy(x.date)})</span><span>${eur(x.amt)}</span>`).join('')}</div>
-   <small class="mut" style="display:block;margin-top:6px">Annahme: Alle offenen Beträge werden noch bezahlt. Künftige Besuche sind noch nicht eingerechnet.</small></div>`
-   :`<div class="note">Tipp: Trag die Hallenmiete mit dem Zahltag (z. B. ${fdy(S.set.flatUntil)}) als Ausgabe ein. Dann zeigt die Kasse, ob das Geld bis dahin reicht.</div>`}
-  <div class="h"><span>Offene Zahlungen</span><span>${eur(openSum)}</span></div>
+  const open=Object.entries(groups).map(([g,xs])=>({g,xs,sum:r2(xs.reduce((a,x)=>a+x.L.open,0))})).sort((a,b)=>b.sum-a.sum);
+  const openSum=r2(open.reduce((s,x)=>s+x.sum,0));
+  const D=depositMonths();
+  return `<div class="top"><h1>Kasse</h1><span class="mut sm">nur Kasse sieht das</span></div>
+  <div class="score"><div class="os">Gesamt heute</div><div class="n" style="${B.tot<0?'color:var(--acc)':''}">${eur(B.tot)}</div><small class="mut">Barkasse + Vereinskonto</small></div>
+  <div class="duo"><div class="score"><div class="os">Barkasse</div><div class="n">${eur(B.cash)}</div></div><div class="score"><div class="os">Vereinskonto</div><div class="n">${eur(B.bank)}</div></div></div>
+  ${S.ms&&!+S.ms.opening_cash&&!+S.ms.opening_bank?`<div class="note">Tipp: Unter „Einst.“ den Kontostand und das Bargeld zum ${esc(fdy(S.ms.books_from))} eintragen, dann stimmen die Bestände.</div>`:''}
+  <div class="h"><span>Offen bei Teilnehmern</span><span>${eur(openSum)}</span></div>
   ${open.map(({g,xs,sum})=>{const desc=xs.map(({m,L})=>{const n=L.items.filter(i=>i.label.startsWith('Besuch')).length;
       return (m.id===g?'':m.name+': ')+(m.flat?'Pauschale':'')+(m.flat&&n?' + ':'')+(n?n+' Besuch'+(n>1?'e':''):'')}).join(' · ');
     return `<div class="row"><span class="t">${esc(nm(g))}${xs.some(x=>x.m.id!==g)?'<span class="pill">mit Mitkommenden</span>':''}<small>${esc(desc)}</small></span><span class="amt">${eur(sum)}</span><button class="mk" data-a="paidGroup" data-id="${esc(g)}">Bezahlt</button></div>`}).join('')||'<p class="empty">Alle haben bezahlt.</p>'}
-  <div class="h"><span>Ausgabe eintragen</span></div>
-  <form class="f" data-f="exp"><div class="two"><label>Betrag in €<input name="amount" inputmode="decimal" placeholder="z. B. 400" required></label><label>Datum (Zahltag)<input type="date" name="date" value="${esc(t)}" required></label></div>
-  <div class="two"><label>Kategorie<select name="cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Wofür<input name="label" placeholder="z. B. Hallenmiete Dez." required maxlength="60"></label></div>
-  <label>Beleg (Foto, optional)<input type="file" name="receipt" accept="image/*"></label>
-  <label class="chk"><input type="checkbox" name="monthly"> Jeden Monat wiederholen</label>
-  <small class="mut">Liegt das Datum in der Zukunft, gilt die Ausgabe als geplant und zählt erst ab dem Zahltag.</small>
-  <button class="on">Ausgabe speichern</button></form>
-  <div class="h"><span>Ausgaben</span><span>${eur(K.out)} bezahlt</span></div>
-  ${exps.map(({e,o})=>{const fut=e.date>t;
-    return `<div class="row"><span class="t">${esc(e.label)}${fut?'<span class="pill y">geplant</span>':''}<small>${esc(e.cat||'Sonstiges')} · ${e.monthly?`monatlich ab ${fdy(e.date)}${e.end?' bis '+fdy(e.end):''} · ${o.length}× gebucht`:fdy(e.date)}${e.receipt?' · <a href="#" data-a="beleg" data-id="e:'+esc(e.id)+'" style="color:var(--yel)">Beleg</a>':''}</small></span><span class="amt">−${eur(e.amount)}</span>
-    ${fut&&!e.monthly?`<button class="mk" data-a="payNow" data-id="${esc(e.id)}">Bezahlt</button>`:''}${e.monthly&&!e.end?sure('st'+e.id,'Stopp','stopExp',e.id,'','mk gr'):''}${e.monthly&&o.length?'':sure('de'+e.id,'✕','delExp',e.id)}</div>`}).join('')||'<p class="empty">Noch keine Ausgaben.</p>'}
-  <p class="empty sm">Monatliche Ausgaben mit schon gebuchten Monaten lassen sich nur stoppen, nicht löschen, damit das Kassenbuch stimmt.</p>`}
+  <p class="empty sm">„Bezahlt“ bucht das Bargeld automatisch als Sammelbuchung pro Tag (Kategorie „${esc(S.ms?.sport_category||'Spenden')}“, Zahlungsart Bar).</p>
+  <div class="h"><span>Bargeld aufs Konto eingezahlt?</span></div>
+  ${D.map(d=>{const head=`<span class="t">${esc(MNL[+d.m.slice(5)-1]+' '+d.m.slice(0,4))}<small>Bar ein ${eur(d.inn)} · aus ${eur(d.out)}${d.dep?' · eingezahlt '+eur(d.dep.amount)+' am '+fdy(d.dep.day)+' (Beleg '+esc(d.dep.beleg_nr)+')':''}</small></span>`;
+    if(d.dep)return `<div class="row">${head}${sure('ud'+d.m,'Zurücknehmen','undoDeposit',d.dep.id,'','mk gr')}<button class="mk on" disabled>Ja ✓</button></div>`;
+    if(ui.dep===d.m)return `<div class="row" style="border-bottom:0">${head}</div><div class="edit"><form class="f" data-f="deposit" data-id="${esc(d.m)}"><div class="two"><label>Eingezahlt am<input type="date" name="day" value="${esc(t)}" required></label><label>Betrag in €<input name="amount" inputmode="decimal" value="${esc(String(Math.max(0,d.net)).replace('.',','))}" required></label></div>
+      <div class="two"><button class="on">Abhaken</button><button type="button" data-a="depClose">Abbrechen</button></div></form></div>`;
+    return `<div class="row">${head}<button class="mk" data-a="depOpen" data-id="${esc(d.m)}">Nein · abhaken</button></div>`}).join('')||'<p class="empty">Noch keine Monate.</p>'}
+  <p class="empty sm">Das Häkchen bucht eine Umbuchung „Barkasse → Vereinskonto“ mit eigener Beleg-Nr. Am Ergebnis ändert sie nichts.</p>`}
 
-function months(rows){return [...new Set(rows.map(r=>r.date.slice(0,7)))].sort().reverse()}
-const MN=['Jan.','Feb.','März','April','Mai','Juni','Juli','Aug.','Sep.','Okt.','Nov.','Dez.'];
-const mLabel=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4);
-function bookFiltered(){const all=book();return ui.month?all.filter(r=>r.date.startsWith(ui.month)):all}
-function adminBuch(){if(ui.month&&!months(book()).includes(ui.month))ui.month=null;const all=book(),rows=bookFiltered(),t=today();
-  const inS=rows.filter(r=>r.kind==='in').reduce((a,r)=>a+r.amt,0),outS=rows.filter(r=>r.kind==='out').reduce((a,r)=>a+r.amt,0);
-  const byCat={};rows.forEach(r=>{const k=(r.kind==='in'?'+ ':'− ')+r.cat;byCat[k]=(byCat[k]||0)+r.amt});
-  const ms=months(all);
-  return `<div class="top"><h1>Kassenbuch</h1><span class="mut sm">alle Buchungen</span></div>
-  <form class="f"><label>Zeitraum<select data-c="month"><option value="">Alles</option>${ms.map(m=>`<option value="${m}"${ui.month===m?' selected':''}>${mLabel(m)}</option>`).join('')}</select></label></form>
-  <div class="score"><div class="os">${ui.month?mLabel(ui.month):'Gesamt'}</div><div class="n" style="font-size:44px">${eur(inS-outS)}</div><small class="mut">Einnahmen ${eur(inS)} · Ausgaben ${eur(outS)}</small></div>
-  ${Object.keys(byCat).length?`<div class="h"><span>Nach Kategorie</span></div><div class="cats">${Object.entries(byCat).map(([k,v])=>`<span>${esc(k)}</span><span>${eur(v)}</span>`).join('')}</div>`:''}
-  <div class="h"><span>Export</span></div>
-  <div class="ctas"><button data-a="csv">Excel (CSV)</button><button data-a="pdf">PDF / Drucken</button></div>
-  <div class="ctas one" style="margin-top:0"><button class="mk gr" data-a="copyCsv">Als Tabelle kopieren</button></div>
-  <p class="empty sm">In der Claude-Vorschau sind Download und Drucken gesperrt. Dort „Als Tabelle kopieren“ nutzen und in Excel einfügen. In der fertigen App gehen alle drei.</p>
-  <div class="h"><span>Buchungen</span><span>${rows.length}</span></div>
-  ${rows.slice().reverse().map(r=>{const [k,id]=r.ref.split(':');
-    const del=k==='p'?sure('up'+id,'Rückg.','undoPay',id,'','mk gr'):k==='i'?sure('di'+id,'✕','delInc',id):'';
-    return `<div class="row"><span class="t">${esc(r.text)}<small>${fdy(r.date)} · ${esc(r.cat)}${r.receipt?' · <a href="#" data-a="beleg" data-id="'+esc(r.ref)+'" style="color:var(--yel)">Beleg</a>':''} · Saldo ${eur(r.bal)}</small></span>
-    <span class="amt" style="color:${r.kind==='in'?'var(--grn)':'var(--acc)'}">${r.kind==='in'?'+':'−'}${eur(r.amt)}</span>${del}</div>`}).join('')||'<p class="empty">Keine Buchungen in diesem Zeitraum.</p>'}
-  <div class="h"><span>Sonstige Einnahme eintragen</span></div>
-  <form class="f" data-f="inc"><div class="two"><label>Betrag in €<input name="amount" inputmode="decimal" placeholder="z. B. 20" required></label><label>Datum<input type="date" name="date" value="${esc(t)}" max="${esc(t)}" required></label></div>
-  <label>Wofür<input name="label" placeholder="z. B. Spende, Restgeld" required maxlength="60"></label>
-  <label>Beleg (Foto, optional)<input type="file" name="receipt" accept="image/*"></label>
-  <button class="on">Einnahme speichern</button></form>
-  <p class="empty sm">Teilnehmerbeiträge kommen automatisch hierher, wenn du sie unter „Kasse“ als bezahlt markierst.</p>`}
+/* Buch: alle Buchungen, anlegen, bearbeiten, stornieren */
+function bkForm(b){const isNew=!b,src=b?.source||'manual',key=isNew?'new':b.id;
+  const lockAmt=src==='sport',lockCat=src==='deposit',lockKind=src!=='manual'&&src!=='import';
+  const catOpts=k=>S.cats.filter(c=>c.kind===k).map(c=>`<option${b?.category===c.name?' selected':''}>${esc(c.name)}</option>`).join('');
+  const cats=src==='sport'?`<label>Kategorie<select name="category">${catOpts('in')}</select></label>`
+    :lockCat?'':`<label>Kategorie<select name="category"><optgroup label="Einnahmen">${catOpts('in')}</optgroup><optgroup label="Ausgaben">${catOpts('out')}</optgroup></select></label>`;
+  const pm=lockKind?'':`<label>Zahlungsart<select name="pay_method">${['Überweisung','Lastschrift','Bar'].map(x=>`<option${(b?.pay_method||'Überweisung')===x?' selected':''}>${x}</option>`).join('')}</select></label>`;
+  return `<div class="edit"><form class="f" data-f="bk" data-id="${esc(key)}">
+  ${b?`<div class="mut sm">Beleg-Nr. <b style="color:var(--ink)">${esc(b.beleg_nr)}</b> · ${esc(kindLbl(b))}${src==='sport'?' · automatisch aus „Bezahlt“':src==='deposit'?' · Einzahlung':src==='import'?' · aus alter Kasse':''}</div>`:'<div class="mut sm">Die Beleg-Nr. wird beim Speichern automatisch vergeben.</div>'}
+  <div class="two"><label>Datum<input type="date" name="day" value="${esc(b?.day||today())}" required${lockAmt?' disabled':''}></label><label>Betrag in €<input name="amount" inputmode="decimal" value="${b?esc(String(b.amount).replace('.',',')):''}" placeholder="z. B. 250" required${lockAmt?' disabled':''}></label></div>
+  ${cats}
+  <label>Beschreibung<input name="description" value="${esc(b?.description||'')}" maxlength="120" required placeholder="z. B. Hallenmiete Dezember"></label>
+  <div class="two">${pm}<label>Ext. Belegnummer<input name="ext_ref" value="${esc(b?.ext_ref||'')}" maxlength="40" placeholder="z. B. RE-123"></label></div>
+  <label>Bemerkung<input name="note" value="${esc(b?.note||'')}" maxlength="300"></label>
+  <label>Rechnung/Beleg (Foto oder PDF)${b&&(b.receipt_path||b.has_legacy)?' – ersetzt den vorhandenen':''}<input type="file" name="receipt" accept="image/*,application/pdf"></label>
+  ${b&&(b.receipt_path||b.has_legacy)?`<button type="button" class="mk gr" data-a="beleg" data-id="${esc(b.id)}">Vorhandenen Beleg ansehen</button>`:''}
+  ${lockAmt?'<small class="mut">Betrag und Datum folgen den abgehakten Zahlungen (Kasse → „Bezahlt“).</small>':''}
+  <div class="two"><button class="on">${isNew?'Buchen':'Änderung speichern'}</button><button type="button" data-a="bkClose">Abbrechen</button></div>
+  ${b&&src!=='sport'?`<label style="margin-top:6px">Stornieren (Beleg-Nr. bleibt, Betrag zählt nicht mehr)<div style="display:flex;gap:8px"><input name="reason" maxlength="120" placeholder="Grund, z. B. Fehlbuchung">${sure('cb'+b.id,'Storno','cancelBk',b.id)}</div></label>`:''}
+  ${b?.updated_at?`<small class="mut">Zuletzt geändert ${esc(new Date(b.updated_at).toLocaleString('de-DE'))}. Alle Änderungen werden protokolliert.</small>`:''}
+  </form></div>`}
+function adminBuch(){const ys=yearsOf();if(!ui.year||!ys.includes(ui.year))ui.year=ys[0];
+  const J=journal().filter(b=>b.year===ui.year||b.day.startsWith(ui.year+'-'));
+  const ms=[...new Set(J.map(b=>b.day.slice(0,7)))].sort().reverse();if(ui.month&&!ms.includes(ui.month))ui.month=null;
+  const rows=(ui.month?J.filter(b=>b.day.startsWith(ui.month)):J).slice().reverse();
+  const live=rows.filter(b=>!b.cancelled&&b.kind!=='transfer'),inS=r2(live.filter(b=>b.kind==='in').reduce((t,b)=>t+b.amount,0)),outS=r2(live.filter(b=>b.kind==='out').reduce((t,b)=>t+b.amount,0));
+  let h=`<div class="top"><h1>Kassenbuch</h1><span class="mut sm">${S.bk.length} Buchungen</span></div>
+  <form class="f"><div class="two"><label>Jahr<select data-c="year">${ys.map(y=>`<option${y===ui.year?' selected':''}>${y}</option>`).join('')}</select></label>
+  <label>Monat<select data-c="month"><option value="">ganzes Jahr</option>${ms.map(m=>`<option value="${m}"${ui.month===m?' selected':''}>${mLabel(m)}</option>`).join('')}</select></label></div></form>
+  <div class="score"><div class="os">${ui.month?mLabel(ui.month):'Jahr '+ui.year} · Ergebnis</div><div class="n" style="font-size:44px">${eur(inS-outS)}</div><small class="mut">Einnahmen ${eur(inS)} · Ausgaben ${eur(outS)}</small></div>`;
+  h+=ui.edit==='new'?bkForm(null):`<div class="ctas one"><button class="on" data-a="bkNew">+ Neue Buchung</button></div>`;
+  h+=`<div class="h"><span>Buchungen</span><span>${rows.length}</span></div>`;
+  h+=rows.map(b=>{if(ui.edit===b.id)return bkForm(S.bk.find(x=>x.id===b.id));
+    const col=b.cancelled||b.kind==='transfer'?'var(--mut)':b.kind==='in'?'var(--grn)':'var(--acc)',sign=b.kind==='transfer'?'↔ ':b.kind==='in'?'+':'−';
+    return `<div class="row tap bk${b.cancelled?' st':''}" data-a="bkEdit" data-id="${esc(b.id)}"><span class="t"><span>${esc(b.beleg_nr)} · ${esc(b.description)}</span>${b.cancelled?'<span class="pill r">storniert</span>':''}${b.source==='sport'?'<span class="pill">auto</span>':''}
+      <small>${fdy(b.day)} · ${esc(b.kind==='transfer'?'Bar → Konto':b.category)} · ${esc(b.pay_method||'Umbuchung')}${b.ext_ref?' · '+esc(b.ext_ref):''}${b.receipt_path||b.has_legacy?' · 📎':''}${b.cancelled?' · '+esc(b.cancel_reason||''):' · Saldo '+eur(b.bal)}</small></span>
+      <span class="amt" style="color:${col}">${sign}${eur(b.amount)}</span></div>`}).join('')||'<p class="empty">Keine Buchungen in diesem Zeitraum.</p>';
+  h+=`<p class="empty sm">Antippen zum Bearbeiten. Buchungen werden nie gelöscht, sondern storniert – so bleiben die Beleg-Nummern lückenlos.</p>`;
+  return h}
 
-/* Export */
-const deNum=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',');
+/* Bericht: EÜR + Jahresübersicht + Export */
+function adminBericht(){const ys=yearsOf();if(!ui.year||!ys.includes(ui.year))ui.year=ys[0];const R=yearReport(ui.year);
+  const catRows=k=>R.cats.filter(c=>c.kind===k).map(c=>`<tr><td>${esc(c.name)}</td><td class="n">${eur2(c.sum)}</td></tr>`).join('')||'<tr><td class="mut">–</td><td></td></tr>';
+  return `<div class="top"><h1>Bericht</h1><span class="mut sm">für den Kassenwart</span></div>
+  <form class="f"><label>Jahr<select data-c="year">${ys.map(y=>`<option${y===ui.year?' selected':''}>${y}</option>`).join('')}</select></label></form>
+  <div class="verdict${R.res<0?' bad':''}"><div class="os mut sm">Einnahmen-Überschuss-Rechnung ${ui.year}</div><div class="big" style="color:${R.res<0?'var(--acc)':'var(--grn)'}">${R.res<0?'Fehlbetrag '+eur2(-R.res):'Überschuss '+eur2(R.res)}</div></div>
+  <div class="h"><span>Einnahmen</span><span>${eur2(R.inS)}</span></div><table class="rep">${catRows('in')}</table>
+  <div class="h"><span>Ausgaben</span><span>${eur2(R.outS)}</span></div><table class="rep">${catRows('out')}</table>
+  <div class="h"><span>Bestände</span></div><table class="rep"><tr><th></th><th class="n">Bar</th><th class="n">Konto</th><th class="n">Gesamt</th></tr>
+  <tr><td>Anfang ${ui.year}</td><td class="n">${eur2(R.start.cash)}</td><td class="n">${eur2(R.start.bank)}</td><td class="n">${eur2(R.start.tot)}</td></tr>
+  <tr><td>Ende ${ui.year}</td><td class="n">${eur2(R.end.cash)}</td><td class="n">${eur2(R.end.bank)}</td><td class="n">${eur2(R.end.tot)}</td></tr></table>
+  <div class="h"><span>Jahresübersicht nach Kategorien</span></div>
+  <table class="rep"><tr><th>Kategorie</th><th class="n">Summe</th><th class="n">Anz.</th><th class="n">Ø</th><th class="n">Anteil</th></tr>
+  ${R.cats.map(c=>`<tr><td>${esc(c.name)}<br><small class="mut">${c.kind==='in'?'Einnahme':'Ausgabe'}</small></td><td class="n">${eur2(c.sum)}</td><td class="n">${c.n}</td><td class="n">${eur2(c.avg)}</td><td class="n">${(c.share*100).toLocaleString('de-DE',{maximumFractionDigits:1})} %</td></tr>`).join('')||'<tr><td class="mut" colspan="5">Noch keine Buchungen.</td></tr>'}</table>
+  <div class="h"><span>Nach Monaten</span></div>
+  <table class="rep"><tr><th>Monat</th><th class="n">Einnahmen</th><th class="n">Ausgaben</th><th class="n">Ergebnis</th></tr>
+  ${R.months.filter(m=>m.n).map(m=>`<tr><td>${esc(MNL[+m.k.slice(5)-1])}</td><td class="n">${eur2(m.i)}</td><td class="n">${eur2(m.o)}</td><td class="n">${eur2(m.i-m.o)}</td></tr>`).join('')}
+  <tr class="sum"><td>Summe</td><td class="n">${eur2(R.inS)}</td><td class="n">${eur2(R.outS)}</td><td class="n">${eur2(R.res)}</td></tr></table>
+  <div class="h"><span>Export ${ui.year}</span></div>
+  <div class="ctas"><button data-a="xlsx">Excel</button><button data-a="pdf">PDF / Drucken</button></div>
+  <div class="ctas"><button class="mk gr" data-a="csv">CSV</button><button class="mk gr" data-a="copyTsv">Kopieren</button></div>
+  <p class="empty sm">Excel im Aufbau der Vereinsvorlage: Blatt „Einnahmen-Ausgaben“ (Datum, Beleg-Nr., Beschreibung, Kategorie, Einnahmen, Ausgaben, Saldo, Zahlungsart, Belegnummer, Bemerkung), „Jahresübersicht“ und „Kategorien“. Stornierte Buchungen und Umbuchungen stehen mit drin (ohne Betrag bzw. ohne Wirkung aufs Ergebnis).</p>`}
+
+/* ---------- Export ---------- */
+const exportRows=y=>journal().filter(b=>b.year===y);
+function sheetRows(y){return exportRows(y).map(b=>({b,date:b.day,nr:b.beleg_nr,text:b.description,cat:b.kind==='transfer'?'Umbuchung Bar → Konto':b.category,
+  inn:!b.cancelled&&b.kind==='in'?b.amount:null,out:!b.cancelled&&b.kind==='out'?b.amount:null,pm:b.kind==='transfer'?'Einzahlung':b.pay_method,ext:b.ext_ref||'',
+  note:[b.cancelled?'STORNIERT'+(b.cancel_reason?': '+b.cancel_reason:''):'',b.note||''].filter(Boolean).join(' · ')}))}
+const deNum=n=>n==null?'':(Math.round(n*100)/100).toFixed(2).replace('.',',');
 const cell=v=>{let x=String(v??'');if(/^[=+\-@\t\r]/.test(x)&&!/^-?\d+,\d\d$/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
-function csv(){const rows=bookFiltered();const head=['Datum','Art','Kategorie','Beschreibung','Einnahme','Ausgabe','Saldo','Beleg'];
-  return [head.map(cell).join(';'),...rows.map(r=>[fdy(r.date),r.kind==='in'?'Einnahme':'Ausgabe',r.cat,r.text,r.kind==='in'?deNum(r.amt):'',r.kind==='out'?deNum(r.amt):'',deNum(r.bal),r.receipt?'ja':''].map(cell).join(';'))].join('\r\n')}
-const safe=x=>/^[=+\-@]/.test(x)?"'"+x:x;
-function tsv(){const rows=bookFiltered();return ['Datum\tArt\tKategorie\tBeschreibung\tEinnahme\tAusgabe\tSaldo',...rows.map(r=>[fdy(r.date),r.kind==='in'?'Einnahme':'Ausgabe',safe(r.cat),safe(r.text.replace(/[\t\n]/g,' ')),r.kind==='in'?deNum(r.amt):'',r.kind==='out'?deNum(r.amt):'',deNum(r.bal)].join('\t'))].join('\n')}
-function printBook(){const rows=bookFiltered(),inS=rows.filter(r=>r.kind==='in').reduce((a,r)=>a+r.amt,0),outS=rows.filter(r=>r.kind==='out').reduce((a,r)=>a+r.amt,0);
-  document.getElementById('print').innerHTML=`<h2>Kassenbuch ${ui.month?esc(mLabel(ui.month)):'gesamt'}</h2><p>Stand ${fdy(today())} · Einnahmen ${eur(inS)} · Ausgaben ${eur(outS)} · Ergebnis ${eur(inS-outS)}</p>
-  <table><thead><tr><th>Datum</th><th>Kategorie</th><th>Beschreibung</th><th>Einnahme</th><th>Ausgabe</th><th>Saldo</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${fdy(r.date)}</td><td>${esc(r.cat)}</td><td>${esc(r.text)}</td><td class="n">${r.kind==='in'?eur(r.amt):''}</td><td class="n">${r.kind==='out'?eur(r.amt):''}</td><td class="n">${eur(r.bal)}</td></tr>`).join('')}</tbody></table>`}
-function shrink(file){return new Promise(res=>{if(!file||!file.size||!/^image\//.test(file.type))return res(null);
-  const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');
-    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.6))};
-  img.onerror=()=>{URL.revokeObjectURL(url);res(null)};img.src=url})}
+const HEAD=['Datum','Beleg-Nr.','Beschreibung','Kategorie','Einnahmen (€)','Ausgaben (€)','Saldo (€)','Zahlungsart','Belegnummer','Bemerkung'];
+function startBal(y){return balances(add(y+'-01-01',-1)).tot}
+function csv(y){let bal=startBal(y);return [HEAD.map(cell).join(';'),...sheetRows(y).map(r=>{bal=r2(bal+(r.inn||0)-(r.out||0));
+  return [fdy(r.date),r.nr,r.text,r.cat,deNum(r.inn),deNum(r.out),deNum(bal),r.pm,r.ext,r.note].map(cell).join(';')})].join('\r\n')}
+const safe=x=>{x=String(x??'').replace(/[\t\n\r]/g,' ');return /^[=+\-@]/.test(x)?"'"+x:x};
+function tsv(y){let bal=startBal(y);return [HEAD.join('\t'),...sheetRows(y).map(r=>{bal=r2(bal+(r.inn||0)-(r.out||0));
+  return [fdy(r.date),r.nr,safe(r.text),safe(r.cat),deNum(r.inn),deNum(r.out),deNum(bal),safe(r.pm),safe(r.ext),safe(r.note)].join('\t')})].join('\n')}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 
-function adminLeute(){const link=!S.set.code?'(Code fehlt – bitte „Neuer Link“ tippen)':location.origin&&location.origin!=='null'?location.origin+location.pathname+'?e='+S.set.code:'(Link entsteht, sobald die App online ist)';
+/* Minimaler .xlsx-Schreiber (ZIP ohne Kompression + SpreadsheetML) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  files.forEach(f=>{const name=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+    parts.push(h.buffer,name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cd.push(c.buffer,name);off+=30+name.length+data.length});
+  const cdSize=cd.reduce((t,p)=>t+(p.byteLength??p.length),0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,e.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const xDate=s=>{const[y,m,d]=s.split('-').map(Number);return (Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+/* Zelle: string | {v,s,t:'n'|'d'|'s',f} ; s: 1 Kopf, 2 Datum, 3 Euro, 4 Prozent, 5 Euro fett, 6 Titel, 7 fett */
+function sheetXml(rows,widths){const body=rows.map((r,ri)=>!r?'':`<row r="${ri+1}">${r.map((c,ci)=>{if(c==null||c==='')return '';const o=typeof c==='object'?c:{v:c};const ref=colL(ci)+(ri+1),st=o.s?` s="${o.s}"`:'';
+    if(o.t==='d')return `<c r="${ref}" s="2"><v>${xDate(o.v)}</v></c>`;
+    if(typeof o.v==='number'||o.f)return `<c r="${ref}"${st}>${o.f?`<f>${xe(o.f)}</f>`:''}${o.v!=null?`<v>${o.v}</v>`:''}</c>`;
+    return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`}).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`}
+function xlsx(y){const R=yearReport(y),SR=sheetRows(y),sb=startBal(y),club=S.ms?.club_name||'';
+  const s1=[[{v:'VEREINSKASSE - EINNAHMEN UND AUSGABEN',s:6}],['Vereinsname:',null,null,null,club,null,null,'Jahr:',null,{v:y}],
+    ['Anfangsbestand (Bar + Konto):',null,null,null,null,null,{v:sb,s:3}],HEAD.map(h=>({v:h,s:1}))];
+  let bal=sb;SR.forEach((r,i)=>{bal=r2(bal+(r.inn||0)-(r.out||0));const row=i+5;
+    s1.push([{v:r.date,t:'d'},r.nr,r.text,r.cat,r.inn!=null?{v:r.inn,s:3}:null,r.out!=null?{v:r.out,s:3}:null,{v:bal,s:3,f:(row===5?'G3':'G'+(row-1))+'+E'+row+'-F'+row},r.pm||'',r.ext,r.note])});
+  const last=SR.length+4;s1.push(null,[{v:'Summe',s:7},null,null,null,{v:R.inS,s:5,f:SR.length?`SUM(E5:E${last})`:null},{v:R.outS,s:5,f:SR.length?`SUM(F5:F${last})`:null},{v:bal,s:5}]);
+  const s2=[[{v:'JAHRESÜBERSICHT NACH KATEGORIEN '+y,s:6}],null,['Kategorie','Typ','Summe (€)','Anzahl','Durchschnitt (€)','Anteil (%)'].map(v=>({v,s:1}))];
+  R.cats.forEach(c=>s2.push([c.name,c.kind==='in'?'Einnahme':'Ausgabe',{v:c.sum,s:3},{v:c.n},{v:c.avg,s:3},{v:Math.round(c.share*1000)/1000,s:4}]));
+  s2.push(null,[{v:'EINNAHMEN-ÜBERSCHUSS-RECHNUNG',s:7}],['Summe Einnahmen',null,{v:R.inS,s:3}],['Summe Ausgaben',null,{v:R.outS,s:3}],[{v:R.res<0?'Fehlbetrag':'Überschuss',s:7},null,{v:R.res,s:5}],
+    null,['Bestand Anfang (Bar / Konto / Gesamt)',null,{v:R.start.cash,s:3},{v:R.start.bank,s:3},{v:R.start.tot,s:3}],['Bestand Ende (Bar / Konto / Gesamt)',null,{v:R.end.cash,s:3},{v:R.end.bank,s:3},{v:R.end.tot,s:3}],
+    null,[{v:'NACH MONATEN',s:7}],['Monat','','Einnahmen (€)','Ausgaben (€)','Ergebnis (€)'].map(v=>({v,s:1})));
+  R.months.forEach(m=>s2.push([MNL[+m.k.slice(5)-1],null,{v:m.i,s:3},{v:m.o,s:3},{v:r2(m.i-m.o),s:3}]));
+  const s3=[[{v:'KATEGORIEN-ÜBERSICHT',s:6}],null,[{v:'EINNAHMEN-KATEGORIEN',s:1},null,{v:'AUSGABEN-KATEGORIEN',s:1}]];
+  const ci=S.cats.filter(c=>c.kind==='in'),co=S.cats.filter(c=>c.kind==='out');for(let i=0;i<Math.max(ci.length,co.length);i++)s3.push([ci[i]?.name||null,null,co[i]?.name||null]);
+  const names=['Einnahmen-Ausgaben','Jahresübersicht','Kategorien'],sheets=[sheetXml(s1,[12,11,40,24,14,14,14,14,16,36]),sheetXml(s2,[36,12,16,12,18,12]),sheetXml(s3,[28,4,30])];
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="DD.MM.YYYY"/><numFmt numFmtId="165" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="166" formatCode="0.0%"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files=[{name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${names.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:styles},...sheets.map((d,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:d}))];
+  return zip(files)}
+function printReport(y){const R=yearReport(y),SR=sheetRows(y);let bal=startBal(y);
+  const cr=k=>R.cats.filter(c=>c.kind===k).map(c=>`<tr><td>${esc(c.name)}</td><td class="n">${eur2(c.sum)}</td><td class="n">${c.n}</td><td class="n">${eur2(c.avg)}</td><td class="n">${(c.share*100).toLocaleString('de-DE',{maximumFractionDigits:1})} %</td></tr>`).join('');
+  document.getElementById('print').innerHTML=`<h2>${esc(S.ms?.club_name||'Verein')} – Einnahmen-Überschuss-Rechnung ${y}</h2><p>Stand ${fdy(today())}</p>
+  <table><thead><tr><th>Einnahmen</th><th class="n">Summe</th><th class="n">Anzahl</th><th class="n">Ø</th><th class="n">Anteil</th></tr></thead><tbody>${cr('in')}<tr><td><b>Summe Einnahmen</b></td><td class="n"><b>${eur2(R.inS)}</b></td><td></td><td></td><td></td></tr></tbody></table><br>
+  <table><thead><tr><th>Ausgaben</th><th class="n">Summe</th><th class="n">Anzahl</th><th class="n">Ø</th><th class="n">Anteil</th></tr></thead><tbody>${cr('out')}<tr><td><b>Summe Ausgaben</b></td><td class="n"><b>${eur2(R.outS)}</b></td><td></td><td></td><td></td></tr></tbody></table>
+  <p><b>${R.res<0?'Fehlbetrag':'Überschuss'}: ${eur2(Math.abs(R.res))}</b><br>Bestand Anfang: Bar ${eur2(R.start.cash)} · Konto ${eur2(R.start.bank)} · gesamt ${eur2(R.start.tot)}<br>Bestand Ende: Bar ${eur2(R.end.cash)} · Konto ${eur2(R.end.bank)} · gesamt ${eur2(R.end.tot)}</p>
+  <h3>Nach Monaten</h3><table><thead><tr><th>Monat</th><th class="n">Einnahmen</th><th class="n">Ausgaben</th><th class="n">Ergebnis</th></tr></thead><tbody>${R.months.map(m=>`<tr><td>${MNL[+m.k.slice(5)-1]}</td><td class="n">${eur2(m.i)}</td><td class="n">${eur2(m.o)}</td><td class="n">${eur2(m.i-m.o)}</td></tr>`).join('')}</tbody></table>
+  <h3 style="page-break-before:always">Kassenbuch ${y}</h3><p>Anfangsbestand ${eur2(bal)}</p>
+  <table><thead><tr><th>Datum</th><th>Beleg-Nr.</th><th>Beschreibung</th><th>Kategorie</th><th class="n">Einnahme</th><th class="n">Ausgabe</th><th class="n">Saldo</th><th>Zahlungsart</th><th>Ext. Beleg</th><th>Bemerkung</th></tr></thead><tbody>${SR.map(r=>{bal=r2(bal+(r.inn||0)-(r.out||0));
+    return `<tr><td>${fdy(r.date)}</td><td>${esc(r.nr)}</td><td>${esc(r.text)}</td><td>${esc(r.cat)}</td><td class="n">${r.inn!=null?eur2(r.inn):''}</td><td class="n">${r.out!=null?eur2(r.out):''}</td><td class="n">${eur2(bal)}</td><td>${esc(r.pm||'')}</td><td>${esc(r.ext)}</td><td>${esc(r.note)}</td></tr>`}).join('')}</tbody></table>`}
+
+/* Belege: verkleinern und hochladen */
+function shrink(file){return new Promise(res=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>res(b),'image/jpeg',.75)};
+  img.onerror=()=>{URL.revokeObjectURL(url);res(null)};img.src=url})}
+async function uploadReceipt(file){if(!file||!file.size)return null;let blob=file,ext='pdf',type='application/pdf';
+  if(/^image\//.test(file.type)){blob=await shrink(file);if(!blob)fail('Bild konnte nicht gelesen werden');ext='jpg';type='image/jpeg'}
+  else if(file.type!=='application/pdf')fail('Bitte ein Foto oder PDF wählen');
+  if(blob.size>6*1024*1024)fail('Datei zu groß (max. 6 MB)');
+  const path=crypto.randomUUID()+'/beleg-'+Date.now()+'.'+ext;
+  chk(await sb.storage.from('belege').upload(path,blob,{contentType:type,upsert:false}));return path}
+
+function adminLeute(){const link=!S.set.code?'(Code fehlt – bitte „Neuer Link“ tippen)':location.origin+location.pathname+'?e='+S.set.code;
   const adults=S.members.filter(m=>m.active&&!m.guardian).sort((a,b)=>a.name.localeCompare(b.name,'de'));
-  const ms=adults.flatMap(a=>[a,...kids(a.id)]).map(m=>({m,L:ledger(m.id)}));
-  const sel=ui.person&&member(ui.person);
+  const ms=adults.flatMap(a=>[a,...kids(a.id)]).map(m=>({m,L:kasse()?ledger(m.id):null}));
+  const sel=ui.person&&member(ui.person),P=S.prices||{price:0};
   let h=`<div class="top"><h1>Leute</h1><span class="mut sm">${ms.length} aktiv</span></div>
   <div class="note">Einladungslink für die Gruppe:<br><span style="color:var(--ink);word-break:break-all">${esc(link)}</span></div>
-  <div class="ctas"><button data-a="copy" data-id="${esc(link)}">Link kopieren</button>${ONLINE?sure('nc','Neuer Link','newCode','','','')
-  :'<button disabled>Neuer Link</button>'}</div><p class="empty sm">„Neuer Link“ macht den alten ungültig, z. B. wenn jemand entfernt wurde. Wer schon dabei ist, bleibt dabei.</p>`;
-  if(sel){const L=ledger(sel.id);
+  <div class="ctas"><button data-a="copy" data-id="${esc(link)}">Link kopieren</button>${sure('nc','Neuer Link','newCode','','','')}</div><p class="empty sm">„Neuer Link“ macht den alten ungültig, z. B. wenn jemand entfernt wurde. Wer schon dabei ist, bleibt dabei.</p>`;
+  if(sel){const L=kasse()?ledger(sel.id):null;
     h+=`<div class="h"><span>${esc(sel.name)}</span><button class="mk gr" style="min-height:32px" data-a="person" data-id="">schließen</button></div>
-    <div class="row"><span class="t">Tarif<small>${sel.flat?'Pauschale '+eur(sel.flat.amount)+' ('+fdy(sel.flat.from)+'–'+fdy(sel.flat.until)+')':eur(S.set.price)+' pro Besuch'}</small></span>
-      <button class="mk${sel.flat?'':' on'}" data-a="plan" data-id="${esc(sel.id)}" data-x="visit">${eur(S.set.price)}</button><button class="mk${sel.flat?' on':''}" data-a="plan" data-id="${esc(sel.id)}" data-x="flat">Pauschale</button></div>
+    ${L?`<div class="row"><span class="t">Tarif<small>${sel.flat?'Pauschale '+eur(sel.flat.amount)+' ('+fdy(sel.flat.from)+'–'+fdy(sel.flat.until)+')':eur(P.price)+' pro Besuch'}</small></span>
+      <button class="mk${sel.flat?'':' on'}" data-a="plan" data-id="${esc(sel.id)}" data-x="visit">${eur(P.price)}</button><button class="mk${sel.flat?' on':''}" data-a="plan" data-id="${esc(sel.id)}" data-x="flat">Pauschale</button></div>
     <div class="row"><span class="t">Offen<small>Forderungen ${eur(L.due)} · bezahlt ${eur(L.got)}</small></span><span class="amt">${eur(L.open)}</span></div>
-    ${sel.guardian?`<div class="note">Kommt mit ${esc(nm(sel.guardian))}. ${esc(nm(sel.guardian))} sagt für diese Person zu und sieht ihre Beträge.</div>`:''}
+    <form class="f" data-f="payAmt" data-id="${esc(sel.id)}" style="margin-top:8px"><label>Zahlung erfassen (bar, Betrag in €)<div style="display:flex;gap:8px"><input name="amt" inputmode="decimal" required placeholder="${L.open>0?String(L.open).replace('.',','):'z. B. 10'}"><button class="mk" style="min-height:46px">Buchen</button></div></label></form>
+    ${L.paid.length?`<div class="h"><span>Zahlungen</span></div>`+L.paid.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(p=>`<div class="row"><span class="t">${fdy(p.date)}</span><span class="amt">${eur(p.amt)}</span>${sure('up'+p.id,'Rückg.','undoPay',p.id,'','mk gr')}</div>`).join(''):''}`:''}
+    ${sel.guardian?`<div class="note">Kommt mit ${esc(nm(sel.guardian))}. ${esc(nm(sel.guardian))} trägt diese Person ein.</div>`:''}
     <div class="row"${sel.guardian?' hidden':''}><span class="t">Darf Warteliste sehen<small>Helfer sehen die Warteliste aller Termine. Wartende sehen sonst nur ihren eigenen Platz.</small></span><button class="mk${sel.helper?' on':''}" data-a="helper" data-id="${esc(sel.id)}">${sel.helper?'Ja ✓':'Nein'}</button></div>
-    <form class="f" data-f="payAmt" data-id="${esc(sel.id)}" style="margin-top:8px"><label>Zahlung erfassen (Betrag in €)<div style="display:flex;gap:8px"><input name="amt" inputmode="decimal" required placeholder="${L.open>0?String(L.open).replace('.',','):'z. B. 10'}"><button class="mk" style="min-height:46px">Buchen</button></div></label></form>
     <form class="f" data-f="rename" data-id="${esc(sel.id)}" style="margin-top:8px"><label>Name ändern<div style="display:flex;gap:8px"><input name="name" value="${esc(sel.name)}" required maxlength="30"><button class="mk" style="min-height:46px">OK</button></div></label></form>
-    ${ONLINE&&!sel.guardian?`<div class="row"><span class="t">Geräte-Code<small>Für neues Handy/Browser oder wenn du die Person selbst angelegt hast. Trennt das bisherige Gerät.</small></span>${ui.claimShown&&ui.claimShown.mid===sel.id?`<span class="amt" style="color:var(--yel);user-select:all">${esc(ui.claimShown.c)}</span>`:sure('cc'+sel.id,'Erstellen','claimCode',sel.id,'','mk')}</div>`:''}
+    ${!sel.guardian?`<div class="row"><span class="t">Geräte-Code<small>Für neues Handy/Browser oder wenn du die Person selbst angelegt hast. Trennt das bisherige Gerät.</small></span>${ui.claimShown&&ui.claimShown.mid===sel.id?`<span class="amt" style="color:var(--yel);user-select:all">${esc(ui.claimShown.c)}</span>`:sure('cc'+sel.id,'Erstellen','claimCode',sel.id,'','mk')}</div>`:''}
     <div class="ctas one">${sure('ar'+sel.id,'Person entfernen (Verlauf bleibt)','archive',sel.id,'','')}</div>`}
-  h+=`<div class="h"><span>Alle</span><span>offen</span></div>`+ms.map(({m,L})=>`<div class="row tap" data-a="person" data-id="${esc(m.id)}"><span class="t"${m.guardian?' style="padding-left:16px"':''}>${m.guardian?'↳ ':''}${esc(m.name)}<small>${m.guardian?'mit '+esc(nm(m.guardian))+' · ':''}${m.flat?'Pauschale':eur(S.set.price)+' pro Besuch'}${m.helper?' · Helfer':''}</small></span><span class="amt"${L.open>0?' style="color:var(--acc)"':''}>${eur(L.open)}</span></div>`).join('');
+  h+=`<div class="h"><span>Alle</span><span>${kasse()?'offen':''}</span></div>`+ms.map(({m,L})=>`<div class="row tap" data-a="person" data-id="${esc(m.id)}"><span class="t"${m.guardian?' style="padding-left:16px"':''}>${m.guardian?'↳ ':''}${esc(m.name)}<small>${m.guardian?'mit '+esc(nm(m.guardian)):''}${L?(m.guardian?' · ':'')+(m.flat?'Pauschale':eur(P.price)+' pro Besuch'):''}${m.helper?' · Helfer':''}</small></span>${L?`<span class="amt"${L.open>0?' style="color:var(--acc)"':''}>${eur(L.open)}</span>`:''}</div>`).join('');
   h+=`<div class="h"><span>Person hinzufügen</span></div><form class="f" data-f="addMember"><div style="display:flex;gap:8px"><input name="name" required maxlength="30" placeholder="Name"><button class="mk" style="min-height:46px">Dazu</button></div>
   <label>Kommt mit (ohne Handy)?<select name="guardian"><option value="">Nein, eigene Person</option>${adults.map(a=>`<option value="${esc(a.id)}">mit ${esc(a.name)}</option>`).join('')}</select></label></form>`;
   return h}
 
-function adminEinst(){const s=S.set;
-  return `<div class="top"><h1>Einstellungen</h1></div>
+function adminEinst(){const s=S.set,P=S.prices,ms=S.ms;
+  let h=`<div class="top"><h1>Einstellungen</h1></div>
   <form class="f" data-f="settings">
-  <div class="two"><label>Preis pro Besuch (€)<input name="price" inputmode="decimal" value="${esc(String(s.price).replace('.',','))}" required></label><label>Pauschale (€)<input name="flatPrice" inputmode="decimal" value="${esc(String(s.flatPrice).replace('.',','))}" required></label></div>
-  <div class="two"><label>Pauschale gilt ab<input type="date" name="flatFrom" value="${esc(s.flatFrom)}" required></label><label>Pauschale gilt bis<input type="date" name="flatUntil" value="${esc(s.flatUntil)}" required></label></div>
   <label>Max. Teilnehmer pro Termin<input name="max" type="number" min="1" max="99" value="${esc(s.max)}" required></label>
   <div class="two"><label>Beginn<input type="time" name="start" value="${esc(s.start)}" required></label><label>Ende<input type="time" name="end" value="${esc(s.end)}" required></label></div>
   <label>Halle montags<input name="locMo" value="${esc(s.locMo)}" required maxlength="60"></label>
   <label>Halle dienstags<input name="locDi" value="${esc(s.locDi)}" required maxlength="60"></label>
+  <div class="two"><label>Eintragen öffnet am<select name="openDow">${[1,2,3,4,5,6,7].map(d=>`<option value="${d}"${s.openDow===d?' selected':''}>${WDL[d]}</option>`).join('')}</select></label><label>um (Uhr)<input type="time" name="openTime" value="${esc(s.openTime)}" required></label></div>
+  <small class="mut">…jeweils für die Termine der Folgewoche (Mo–So). Wer zuerst kommt, ist dabei; danach Warteliste.</small>
   <button class="on">Speichern</button></form>
-  <div class="note">Sportwechsel: Woche ab Mo ${fdy(s.anchor)} montags Fußball, dienstags Volleyball; jede Folgewoche umgekehrt.<br>Preisänderungen gelten für neue Anwesenheiten; bereits erfasste Besuche behalten ihren Preis. Neue Pauschalen nutzen den neuen Betrag und Zeitraum.</div>`}
+  <div class="note">Sportwechsel: Woche ab Mo ${fdy(s.anchor)} montags Fußball, dienstags Volleyball; jede Folgewoche umgekehrt.</div>`;
+  h+=`<div class="h"><span>Mitteilungen</span></div>`+(pushCard()||'<p class="empty">Auf diesem Gerät nicht möglich.</p>');
+  if(kasse()&&P&&ms){
+    h+=`<div class="h"><span>Preise (nur Kasse)</span></div><form class="f" data-f="prices">
+    <div class="two"><label>Preis pro Besuch (€)<input name="price" inputmode="decimal" value="${esc(String(P.price).replace('.',','))}" required></label><label>Pauschale (€)<input name="flat" inputmode="decimal" value="${esc(String(P.flat_price).replace('.',','))}" required></label></div>
+    <div class="two"><label>Pauschale gilt ab<input type="date" name="from" value="${esc(P.flat_from)}" required></label><label>Pauschale gilt bis<input type="date" name="until" value="${esc(P.flat_until)}" required></label></div>
+    <small class="mut">Preisänderungen gelten für neue Anwesenheiten; erfasste Besuche behalten ihren Preis.</small><button class="on">Preise speichern</button></form>
+    <div class="h"><span>Buchhaltung (nur Kasse)</span></div><form class="f" data-f="money">
+    <label>Vereinsname (für Export)<input name="club" value="${esc(ms.club_name)}" maxlength="80"></label>
+    <label>Buchhaltung ab<input type="date" name="from" value="${esc(ms.books_from)}" required></label>
+    <div class="two"><label>Bargeld an diesem Tag (€)<input name="cash" inputmode="decimal" value="${esc(String(ms.opening_cash).replace('.',','))}" required></label><label>Kontostand an diesem Tag (€)<input name="bank" inputmode="decimal" value="${esc(String(ms.opening_bank).replace('.',','))}" required></label></div>
+    <div class="two"><label>Hallensport-Geld buchen als<select name="cat">${S.cats.filter(c=>c.kind==='in').map(c=>`<option${ms.sport_category===c.name?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Bezeichnung<input name="label" value="${esc(ms.sport_label)}" maxlength="40" required></label></div>
+    <small class="mut">Die Kategorie gilt für neue Sammelbuchungen. Bestehende kann man einzeln im Buch ändern.</small>
+    <button class="on">Speichern</button></form>`}
+  return h}
 
 /* ---------- Online-Betrieb (Supabase) ---------- */
-let sb=null,authUser=null,isAdmin=false,myId=null,lastLoad=0;
+let sb=null,authUser=null,role=null,isStaff=false,myId=null,lastLoad=0,openSig='';
 const CODE_KEY='halle-code';
 const inviteCode=()=>{try{const q=new URLSearchParams(location.search).get('e');if(q){ls.set(CODE_KEY,q);return q}}catch(e){}return ls.get(CODE_KEY)};
 const chk=r=>{if(r.error)throw r.error;return r.data};
@@ -459,51 +571,74 @@ function errText(e){const m=(e&&(e.message||e.error_description))||String(e);
   if(/Email not confirmed/i.test(m))return 'Bitte zuerst die E-Mail bestätigen (Link im Postfach)';
   if(/members_name_active/i.test(m))return 'Den Namen gibt es schon';
   if(/members_companion_name/i.test(m))return 'Den Namen hast du schon';
+  if(/save_push|delete_push|push-open|FunctionsFetchError|FunctionsHttpError|FunctionsRelayError/i.test(m))return 'Mitteilungen sind noch nicht eingerichtet';
+  if(/Could not find the function|schema cache/i.test(m))return 'Datenbank-Update fehlt noch (Regie)';
   if(/duplicate key/i.test(m))return 'Ist schon eingetragen';
-  return m.length>120?m.slice(0,120)+'…':m}
+  return m.length>140?m.slice(0,140)+'…':m}
 const hm=t=>(t||'').slice(0,5);
-async function whoAmI(){const {data}=await sb.auth.getSession();authUser=data.session?.user||null;isAdmin=false;myId=null;
-  if(authUser){isAdmin=!!(await rpc('is_admin'));if(!isAdmin)myId=await rpc('my_member_id')}
-  ui.who=isAdmin?'admin':myId?myId:authUser&&!authUser.is_anonymous?'pending':inviteCode()?'new':(ui.who==='login'?'login':'nolink')}
+async function whoAmI(){const {data}=await sb.auth.getSession();authUser=data.session?.user||null;role=null;isStaff=false;myId=null;
+  if(authUser){isStaff=!!(await rpc('is_admin'));if(isStaff){try{role=await rpc('my_role')}catch(e){role='admin'}}else myId=await rpc('my_member_id')}
+  ui.who=isStaff?'admin':myId?myId:authUser&&!authUser.is_anonymous?'pending':inviteCode()?'new':(ui.who==='login'?'login':'nolink')}
 let gen=0;
-async function reload(){if(!authUser||(!isAdmin&&!myId))return;const my=++gen;
-  const st=chk(await T('settings').select('price,flat_price,flat_from,flat_until,max_players,start_time,end_time,anchor,loc_mo,loc_di').eq('id',1).maybeSingle());
+async function reload(){if(!authUser||(!isStaff&&!myId))return;const my=++gen;
+  let sr=await T('settings').select('max_players,start_time,end_time,anchor,loc_mo,loc_di,open_dow,open_time').eq('id',1).maybeSingle();
+  if(sr.error&&/open_dow|open_time/.test(sr.error.message||''))sr=await T('settings').select('max_players,start_time,end_time,anchor,loc_mo,loc_di').eq('id',1).maybeSingle();   // Datenbank-Update 4 noch nicht ausgeführt
+  const st=chk(sr);
   if(!st){await whoAmI();return}
-  const N={v:2,members:[],ovr:{},extras:[],sign:{},att:{},pay:[],exp:[],inc:[]};
-  N.set={price:+st.price,flatPrice:+st.flat_price,flatFrom:st.flat_from,flatUntil:st.flat_until,max:st.max_players,start:hm(st.start_time),end:hm(st.end_time),anchor:st.anchor,locMo:st.loc_mo,locDi:st.loc_di,code:''};
-  const priv=isAdmin;
-  const jobs=[T('members').select('id,name,active,helper,created_at,guardian_id').order('created_at'),T('member_plans').select('*'),T('extra_sessions').select('*'),
-    T('session_overrides').select('*'),T('attendance').select('*'),T('payments').select('*')];
-  if(priv)jobs.push(T('incomes').select('*'),T('expenses').select('*'));
-  const res=(await Promise.all(jobs)).map(chk);const [mem,plans,ex,ov,at,pay]=res;
+  const N=emptyS();
+  N.set={max:st.max_players,start:hm(st.start_time),end:hm(st.end_time),anchor:st.anchor,locMo:st.loc_mo,locDi:st.loc_di,openDow:st.open_dow||6,openTime:hm(st.open_time)||'15:00',code:''};
+  const K=kasse();
+  const jobs=[T('members').select('id,name,active,helper,created_at,guardian_id').order('created_at'),T('extra_sessions').select('*'),
+    T('session_overrides').select('*'),T('attendance').select('session_key,member_id,self_checked,admin_override')];
+  if(K)jobs.push(T('member_plans').select('*'),T('payments').select('*'),
+    T('bookings').select('id,year,seq,beleg_nr,day,kind,amount,category,description,pay_method,ext_ref,note,receipt_path,has_legacy,cancelled,cancel_reason,source,source_key,updated_at'),
+    T('booking_categories').select('*').order('kind').order('sort'),T('money_settings').select('*').eq('id',1).maybeSingle(),sb.rpc('get_prices'),sb.rpc('att_prices'));
+  const res=(await Promise.all(jobs)).map(chk);const [mem,ex,ov,at]=res;
   N.members=mem.map(m=>({id:m.id,name:m.name,active:m.active,helper:m.helper,flat:null,guardian:m.guardian_id||null}));
-  plans.forEach(p=>{const m=N.members.find(x=>x.id===p.member_id);if(m)m.flat={amount:+p.flat_amount,from:p.flat_from,until:p.flat_until}});
   N.extras=ex.map(x=>({id:'x'+x.id,date:x.day,start:hm(x.start_time),end:hm(x.end_time),sport:x.sport,loc:x.loc}));
   ov.forEach(o=>{N.ovr[o.session_key]={cancelled:o.cancelled,sport:o.sport||undefined,loc:o.loc||undefined}});
-  at.forEach(a=>{(N.att[a.session_key]=N.att[a.session_key]||{})[a.member_id]={self:a.self_checked,ovr:a.admin_override,price:+a.price}});
-  N.pay=pay.map(p=>({id:p.id,mid:p.member_id,amt:+p.amount,date:p.day,note:p.note||''}));
-  if(priv){N.inc=res[6].map(i=>({id:i.id,label:i.label,cat:i.category,amount:+i.amount,date:i.day,receipt:i.receipt}));
-    N.exp=res[7].map(e=>({id:e.id,label:e.label,cat:e.category,amount:+e.amount,date:e.day,monthly:e.monthly,end:e.end_day,receipt:e.receipt}));
-    N.set.code=await rpc('get_invite_code')}
+  at.forEach(a=>{(N.att[a.session_key]=N.att[a.session_key]||{})[a.member_id]={self:a.self_checked,ovr:a.admin_override}});
+  if(K){const [,,,,plans,pay,bk,cats,ms,prices,ap]=res;
+    plans.forEach(p=>{const m=N.members.find(x=>x.id===p.member_id);if(m)m.flat={amount:+p.flat_amount,from:p.flat_from,until:p.flat_until}});
+    N.pay=pay.map(p=>({id:p.id,mid:p.member_id,amt:+p.amount,date:p.day,note:p.note||''}));
+    N.bk=bk.map(b=>({...b,amount:+b.amount}));N.cats=cats;N.ms=ms;N.prices={...prices,price:+prices.price,flat_price:+prices.flat_price};
+    ap.forEach(a=>{N.attPrice[a.session_key+'|'+a.member_id]=+a.price})}
+  if(isStaff)N.set.code=await rpc('get_invite_code');
   const me=myId&&N.members.find(x=>x.id===myId);
-  if(isAdmin||me?.helper){chk(await T('signups').select('session_key,member_id,created_at,id').order('created_at').order('id')).forEach(x=>(N.sign[x.session_key]=N.sign[x.session_key]||[]).push(x.member_id))}
+  if(isStaff||me?.helper){chk(await T('signups').select('session_key,member_id,created_at,id').order('created_at').order('id')).forEach(x=>(N.sign[x.session_key]=N.sign[x.session_key]||[]).push(x.member_id))}
   else{const prev=S;S=N;const t=today(),keys=sessions(t,add(t,27)).map(s=>s.id);S=prev;
     const rs=await Promise.all(keys.map(k=>sb.rpc('roster',{k}).then(chk)));
     keys.forEach((k,i)=>{const arr=[];rs[i].forEach(x=>{arr[x.pos-1]=x.member_id});for(let j=0;j<arr.length;j++)if(!arr[j])arr[j]='_'+j;if(arr.length)N.sign[k]=arr})}
   if(my!==gen)return;   // ein neuerer Ladevorgang hat übernommen
-  S=N;lastLoad=Date.now()}
+  S=N;lastLoad=Date.now();openSig=sigOpen()}
+const sigOpen=()=>{const t=today();return sessions(t,add(t,13)).map(s=>isOpen(s.date)?1:0).join('')};
+
+/* Push-Mitteilungen */
+let pushState=null;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+async function checkPush(){try{
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){pushState=isIOS&&!standalone()?'ios-install':null;return}
+  if(Notification.permission==='denied'){pushState='denied';return}
+  const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();pushState=sub?'on':'off'}catch(e){pushState=null}}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function fnCall(action){const {data,error}=await sb.functions.invoke('push-open',{body:{action}});
+  if(error){let m='';try{m=(await error.context?.json())?.error||''}catch(_){}throw new Error(m||'Mitteilungen sind noch nicht eingerichtet')}return data}
+
 async function boot(){render();
   try{sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'halle-auth'}});
     await whoAmI();await reload()}catch(e){ui.who='offline';ui.err=errText(e)}
-  render();
+  await checkPush();render();
   const bg=async()=>{if(busy)return;busy=true;try{if(ui.who==='offline'||ui.who==='loading')await whoAmI();await reload();render()}catch(e){}finally{busy=false}};
-  setInterval(()=>{if(document.hidden||Date.now()-lastLoad<25000)return;
-    const tag=document.activeElement?.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag)||ui.confirm)return;bg()},5000);
+  setInterval(()=>{if(document.hidden)return;
+    const due=Date.now()-lastLoad>25000||(lastLoad&&sigOpen()!==openSig);   // auch genau zur Freischaltung neu laden
+    if(!due)return;
+    const tag=document.activeElement?.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag)||ui.confirm||hasFile())return;bg()},5000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastLoad>10000)bg()});
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 
 function onlineBar(){const out=authUser&&!authUser.is_anonymous?`<button class="mk gr" style="min-height:34px" data-a="logout">Abmelden</button>`:'';
-  return out?`<div class="bar2">${isAdmin?'Verwalter':'Angemeldet'}${authUser.email?' · '+esc(authUser.email):''} ${out}</div>`:''}
+  return out?`<div class="bar2">${isStaff?(role==='kasse'?'Kasse':'Admin'):'Angemeldet'}${authUser.email?' · '+esc(authUser.email):''} ${out}</div>`:''}
 const OV={
   loading:()=>`<div class="join"><h1>Hallensport</h1><p class="mut">Lädt…</p></div>`,
   offline:()=>`<div class="join"><h1>Keine Verbindung</h1><p class="mut">${esc(ui.err||'')}</p><div class="ctas one"><button class="on" data-a="refresh">Erneut versuchen</button></div></div>`,
@@ -518,19 +653,31 @@ const OV={
   login:()=>`<div class="join"><div class="os mut">Verwalter</div><h1>Anmelden</h1>
     <form class="f" data-f="login" style="margin:16px 0 0"><label>E-Mail<input type="email" name="email" required autocomplete="username"></label>
     <label>Passwort<input type="password" name="pw" required minlength="8" autocomplete="current-password"></label>
-    <button class="on" name="mode" value="in">Anmelden</button></form>
-    <form class="f" data-f="signup" style="margin:22px 0 0"><p class="mut sm" style="margin:0">Noch kein Konto? Einmalig registrieren (mind. 8 Zeichen). Danach die E-Mail bestätigen; die Freischaltung als Verwalter macht Regie.</p>
+    <button class="on">Anmelden</button></form>
+    <form class="f" data-f="signup" style="margin:22px 0 0"><p class="mut sm" style="margin:0">Noch kein Konto? Einmalig registrieren (mind. 8 Zeichen). Danach die E-Mail bestätigen; die Freischaltung (Admin oder Kasse) macht Regie.</p>
     <label>E-Mail<input type="email" name="email" required autocomplete="username"></label><label>Passwort<input type="password" name="pw" required minlength="8" autocomplete="new-password"></label>
     <button>Konto anlegen</button></form>
     <p style="margin-top:22px"><button class="mk gr" data-a="toStart">Zurück</button></p></div>`,
   pending:()=>`<div class="join"><div class="os mut">Verwalter</div><h1>Noch nicht<br>freigeschaltet</h1>
-    <p class="mut">Du bist als ${esc(authUser?.email||'')} angemeldet. Regie muss dieses Konto einmalig als Verwalter freischalten. Danach hier neu laden.</p>
+    <p class="mut">Du bist als ${esc(authUser?.email||'')} angemeldet. Regie muss dieses Konto einmalig freischalten. Danach hier neu laden.</p>
     <div class="ctas"><button class="on" data-a="refresh">Neu laden</button><button data-a="logout">Abmelden</button></div></div>`
 };
+
+/* Klick-Aktionen */
 const R={
-  logout:async()=>{await sb.auth.signOut();S={...S,members:[],sign:{},att:{},pay:[],exp:[],inc:[],set:{...S.set,code:''}};await whoAmI()},
-  toClaim:async()=>{ui.who='claim'},
-  toLogin:async()=>{ui.who='login'},
+  ask:async id=>{ui.confirm=id;return 'local'},
+  tab:async id=>{ui.tab=id;ui.sel=null;ui.edit=null;ui.dep=null;ls.set('halle-tab',id);return 'local'},
+  sel:async id=>{ui.sel=id||null;scrollTo(0,0);return 'local'},
+  person:async id=>{ui.person=id||null;ui.claimShown=null;return 'local'},
+  closeBeleg:async()=>{ui.beleg=null;return 'local'},
+  bkNew:async()=>{ui.edit='new';return 'local'},
+  bkEdit:async id=>{ui.edit=id;return 'local'},
+  bkClose:async()=>{delete ui.drafts['bk|'+ui.edit];ui.edit=null;return 'local'},
+  depOpen:async m=>{ui.dep=m;return 'local'},
+  depClose:async()=>{ui.dep=null;return 'local'},
+  logout:async()=>{await sb.auth.signOut();S=emptyS();await whoAmI()},
+  toClaim:async()=>{ui.who='claim';return 'local'},
+  toLogin:async()=>{ui.who='login';return 'local'},
   toStart:async()=>{await whoAmI()},
   refresh:async()=>{await whoAmI()},
   join:async(sid,x)=>{const pos=x?await rpc('sign_up',{k:sid,who:x}):await rpc('sign_up',{k:sid});flash((x?nm(x)+': ':'')+(pos<=S.set.max?'dabei':'Termin voll – Warteliste Platz '+(pos-S.set.max)))},
@@ -542,7 +689,7 @@ const R={
     if(rows.length){chk(await T('payments').insert(rows));flash(nm(mid)+': '+eur(rows.reduce((a,x)=>a+x.amount,0))+' als bezahlt gebucht')}},
   toggleHere:async(sid,mid)=>{const a=att(sid,mid),v=!present(sid,mid);
     if(a)chk(await T('attendance').update({admin_override:v}).eq('session_key',sid).eq('member_id',mid));
-    else chk(await T('attendance').insert({session_key:sid,member_id:mid,self_checked:false,admin_override:v,price:S.set.price}))},
+    else chk(await T('attendance').insert({session_key:sid,member_id:mid,self_checked:false,admin_override:v}))},
   adminLeave:async(sid,mid)=>{if(present(sid,mid))return flash(nm(mid)+' ist als „da“ markiert – erst auf „Da?“ zurücksetzen');
     chk(await T('signups').delete().eq('session_key',sid).eq('member_id',mid));flash(nm(mid)+' entfernt')},
   cancel:async sid=>{await setOvr(sid,{cancelled:true});flash('Termin abgesagt')},
@@ -550,144 +697,121 @@ const R={
   swapSport:async sid=>{const s=getS(sid);await setOvr(sid,{sport:s.sport==='Fußball'?'Volleyball':'Fußball'})},
   delExtra:async sid=>{await rpc('delete_extra',{k:sid});ui.sel=null;flash('Extra-Termin gelöscht')},
   claimCode:async mid=>{const c=await rpc('make_claim_code',{mid});ui.claimShown={mid,c}},
-  paid:async mid=>{const L=ledger(mid);if(L.open>0){chk(await T('payments').insert({member_id:mid,amount:L.open,day:today()}));flash(nm(mid)+': '+eur(L.open)+' als bezahlt gebucht')}},
-  undoPay:async id=>{chk(await T('payments').delete().eq('id',id));flash('Zahlung storniert')},
-  payNow:async id=>{chk(await T('expenses').update({day:today()}).eq('id',id));flash('Als bezahlt gebucht')},
-  delInc:async id=>{chk(await T('incomes').delete().eq('id',id));flash('Einnahme gelöscht')},
-  delExp:async id=>{chk(await T('expenses').delete().eq('id',id));flash('Ausgabe gelöscht')},
-  stopExp:async id=>{chk(await T('expenses').update({end_day:today()}).eq('id',id));flash('Wiederholung beendet')},
-  plan:async(mid,x)=>{if(x==='flat')chk(await T('member_plans').upsert({member_id:mid,flat_amount:S.set.flatPrice,flat_from:S.set.flatFrom,flat_until:S.set.flatUntil}));
+  undoPay:async id=>{chk(await T('payments').delete().eq('id',id));flash('Zahlung zurückgenommen')},
+  undoDeposit:async id=>{await rpc('cancel_booking',{bid:id,reason:'Einzahlung zurückgenommen'});flash('Einzahlung storniert')},
+  cancelBk:async id=>{const f=document.querySelector(`form[data-f="bk"][data-id="${CSS.escape(id)}"]`);const reason=f?.elements.reason?.value||'';
+    await rpc('cancel_booking',{bid:id,reason});delete ui.drafts['bk|'+id];ui.edit=null;flash('Buchung storniert')},
+  beleg:async id=>{const b=S.bk.find(x=>x.id===id);if(!b)return;
+    if(b.receipt_path){const d=chk(await sb.storage.from('belege').createSignedUrl(b.receipt_path,600));ui.beleg={url:d.signedUrl,pdf:/\.pdf$/i.test(b.receipt_path)}}
+    else{const r=chk(await T('bookings').select('receipt_legacy').eq('id',id).maybeSingle());if(r?.receipt_legacy)ui.beleg={url:r.receipt_legacy,pdf:false}}
+    return 'noreload'},
+  plan:async(mid,x)=>{const P=S.prices;if(x==='flat')chk(await T('member_plans').upsert({member_id:mid,flat_amount:P.flat_price,flat_from:P.flat_from,flat_until:P.flat_until}));
     else chk(await T('member_plans').delete().eq('member_id',mid))},
   helper:async mid=>{const m=member(mid);chk(await T('members').update({helper:!m.helper}).eq('id',mid));flash(m.name+(m.helper?' sieht die Warteliste nicht mehr':' darf die Warteliste sehen'))},
   archive:async mid=>{chk(await T('members').update({active:false}).or('id.eq.'+mid+',guardian_id.eq.'+mid));
     const keys=Object.keys(S.sign).filter(k=>{const x=getS(k);return x&&x.date>=today()});
     const ids=people(mid);if(keys.length)chk(await T('signups').delete().in('member_id',ids).in('session_key',keys));ui.person=null;flash('Person entfernt')},
-  newCode:async()=>{S.set.code=await rpc('new_invite_code');flash('Neuer Einladungslink erstellt – bitte neu verschicken')}
+  newCode:async()=>{S.set.code=await rpc('new_invite_code');flash('Neuer Einladungslink erstellt – bitte neu verschicken')},
+  copy:async txt=>{try{await navigator.clipboard.writeText(txt);flash('Link kopiert')}catch(e){flash('Kopieren nicht möglich – bitte Link markieren')}return 'local'},
+  xlsx:async()=>{download(xlsx(ui.year),'kassenbuch-'+ui.year+'.xlsx');return 'local'},
+  csv:async()=>{download(new Blob(['﻿'+csv(ui.year)],{type:'text/csv;charset=utf-8'}),'kassenbuch-'+ui.year+'.csv');return 'local'},
+  copyTsv:async()=>{try{await navigator.clipboard.writeText(tsv(ui.year));flash('Tabelle kopiert – in Excel einfügen')}catch(e){flash('Kopieren nicht möglich')}return 'local'},
+  pdf:async()=>{printReport(ui.year);try{window.print()}catch(e){flash('Drucken nicht möglich')}return 'local'},
+  pushOn:async()=>{const perm=await Notification.requestPermission();
+    if(perm!=='granted'){pushState=perm==='denied'?'denied':'off';fail('Mitteilungen wurden nicht erlaubt')}
+    const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    const d=await fnCall('key');if(!d?.publicKey)fail('Mitteilungen sind noch nicht eingerichtet');
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(d.publicKey)});
+    const j=sub.toJSON();await rpc('save_push',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});pushState='on';flash('Mitteilungen sind an');return 'noreload'},
+  pushOff:async()=>{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+    if(sub){try{await rpc('delete_push',{p_endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe()}pushState='off';flash('Mitteilungen sind aus');return 'noreload'},
+  pushTest:async()=>{const r=await fnCall('test');flash(r?.ok?'Test gesendet – kommt gleich':'Kein Gerät erreicht');return 'noreload'}
 };
 async function setOvr(sid,patch){const o={...(S.ovr[sid]||{}),...patch};
   chk(await T('session_overrides').upsert({session_key:sid,cancelled:!!o.cancelled,sport:o.sport||null,loc:o.loc||null}))}
 const RF={
-  code:async d=>{ls.set(CODE_KEY,d.code.trim());ui.who='new'},
+  code:async d=>{ls.set(CODE_KEY,d.code.trim());ui.who='new';return 'local'},
   claim:async d=>{if(!authUser){chk(await sb.auth.signInAnonymously());authUser=(await sb.auth.getSession()).data.session?.user||null}
     await rpc('claim_member',{claim:d.claim});await whoAmI();flash('Willkommen zurück')},
   login:async d=>{chk(await sb.auth.signInWithPassword({email:d.email.trim(),password:d.pw}));await whoAmI()},
   signup:async d=>{const r=chk(await sb.auth.signUp({email:d.email.trim(),password:d.pw,options:{emailRedirectTo:location.origin+location.pathname}}));
     if(r.session)await whoAmI();else flash('Bitte E-Mail bestätigen (Link im Postfach), dann anmelden')},
-  join:async d=>{const n=d.name.trim();if(!n)return;
+  join:async d=>{const n=d.name.trim();if(!n)fail('Bitte Namen eingeben');
     if(!authUser){chk(await sb.auth.signInAnonymously());authUser=(await sb.auth.getSession()).data.session?.user||null}
     try{await rpc('join_group',{code:inviteCode()||'',display_name:n})}
     catch(e){if(/ungültig/.test(e.message||'')){ls.set(CODE_KEY,'');ui.who='nolink'}throw e}
     await whoAmI();flash('Willkommen, '+n)},
-  extra:async d=>{if(d.end<=d.start)return flash('Ende muss nach Beginn liegen');chk(await T('extra_sessions').insert({day:d.date,start_time:d.start,end_time:d.end,sport:d.sport,loc:d.loc.trim()}));flash('Extra-Termin angelegt')},
+  extra:async d=>{if(d.end<=d.start)fail('Ende muss nach Beginn liegen');chk(await T('extra_sessions').insert({day:d.date,start_time:d.start,end_time:d.end,sport:d.sport,loc:d.loc.trim()}));flash('Extra-Termin angelegt')},
   loc:async(d,sid)=>{await setOvr(sid,{loc:d.loc.trim()});flash('Ort geändert')},
   addTo:async(d,sid)=>{chk(await T('signups').insert({session_key:sid,member_id:d.mid}));flash(nm(d.mid)+' eingetragen')},
-  exp:async d=>{const a=num(d.amount);if(!(a>0))return flash('Bitte gültigen Betrag eingeben');const rc=await shrink(d.receipt);
-    chk(await T('expenses').insert({day:d.date,amount:a,label:d.label.trim(),category:CATS.includes(d.cat)?d.cat:'Sonstiges',monthly:!!d.monthly,receipt:rc}));
-    flash(d.date>today()&&!d.monthly?'Als geplante Ausgabe gespeichert':'Ausgabe gespeichert')},
-  inc:async d=>{const a=num(d.amount);if(!(a>0))return flash('Bitte gültigen Betrag eingeben');if(d.date>today())return flash('Einnahmen bitte erst am Zahltag eintragen');const rc=await shrink(d.receipt);
-    chk(await T('incomes').insert({day:d.date,amount:a,label:d.label.trim(),receipt:rc}));flash('Einnahme gespeichert')},
-  payAmt:async(d,mid)=>{const a=num(d.amt);if(!(a>0))return flash('Bitte gültigen Betrag eingeben');chk(await T('payments').insert({member_id:mid,amount:a,day:today()}));flash(eur(a)+' gebucht')},
+  payAmt:async(d,mid)=>{const a=num(d.amt);if(!(a>0))fail('Bitte gültigen Betrag eingeben');chk(await T('payments').insert({member_id:mid,amount:r2(a),day:today()}));flash(eur(a)+' gebucht')},
   rename:async(d,mid)=>{chk(await T('members').update({name:d.name.trim()}).eq('id',mid));flash('Name geändert')},
-  addMember:async d=>{const n=d.name.trim();if(!n)return;chk(await T('members').insert(d.guardian?{name:n,guardian_id:d.guardian}:{name:n}));flash(n+' hinzugefügt')},
-  addKid:async d=>{const n=d.name.trim();if(!n)return;await rpc('add_companion',{display_name:n});flash(n+' hinzugefügt')},
-  settings:async d=>{const p=num(d.price),fp=num(d.flatPrice),mx=parseInt(d.max,10);
-    if(!(p>=0)||!(fp>=0)||!(mx>0))return flash('Bitte gültige Zahlen eingeben');
-    if(d.flatUntil<d.flatFrom)return flash('„Bis“ liegt vor „ab“');if(d.end<=d.start)return flash('Ende muss nach Beginn liegen');
+  addMember:async d=>{const n=d.name.trim();if(!n)fail('Bitte Namen eingeben');chk(await T('members').insert(d.guardian?{name:n,guardian_id:d.guardian}:{name:n}));flash(n+' hinzugefügt')},
+  addKid:async d=>{const n=d.name.trim();if(!n)fail('Bitte Namen eingeben');await rpc('add_companion',{display_name:n});flash(n+' hinzugefügt')},
+  settings:async d=>{const mx=parseInt(d.max,10);if(!(mx>0))fail('Bitte gültige Zahl eingeben');
+    if(d.end<=d.start)fail('Ende muss nach Beginn liegen');
     const busyMax=Math.max(0,...Object.keys(S.sign).filter(sid=>{const x=getS(sid);return x&&x.date>=today()}).map(sid=>Math.min(list(sid).length,S.set.max)));
-    if(mx<busyMax)return flash('Es gibt schon Termine mit '+busyMax+' Zusagen – Maximum nicht darunter');
-    chk(await T('settings').update({price:p,flat_price:fp,max_players:mx,flat_from:d.flatFrom,flat_until:d.flatUntil,start_time:d.start,end_time:d.end,loc_mo:d.locMo.trim(),loc_di:d.locDi.trim()}).eq('id',1));flash('Gespeichert')}
+    if(mx<busyMax)fail('Es gibt schon Termine mit '+busyMax+' Zusagen – Maximum nicht darunter');
+    chk(await T('settings').update({max_players:mx,start_time:d.start,end_time:d.end,loc_mo:d.locMo.trim(),loc_di:d.locDi.trim(),open_dow:parseInt(d.openDow,10),open_time:d.openTime}).eq('id',1));flash('Gespeichert')},
+  prices:async d=>{const p=num(d.price),f=num(d.flat);if(!(p>=0)||!(f>=0))fail('Bitte gültige Beträge eingeben');if(d.until<d.from)fail('„Bis“ liegt vor „ab“');
+    await rpc('set_prices',{p_price:p,p_flat:f,p_from:d.from,p_until:d.until});flash('Preise gespeichert')},
+  money:async d=>{const c=num(d.cash),b=num(d.bank);if(isNaN(c)||isNaN(b))fail('Bitte gültige Beträge eingeben');
+    chk(await T('money_settings').update({club_name:d.club.trim(),books_from:d.from,opening_cash:r2(c),opening_bank:r2(b),sport_category:d.cat,sport_label:d.label.trim()}).eq('id',1));flash('Gespeichert')},
+  deposit:async(d,m)=>{const a=num(d.amount);if(!(a>0))fail('Bitte gültigen Betrag eingeben');await rpc('set_deposit',{mon:m,d:d.day,amt:r2(a)});ui.dep=null;flash('Als eingezahlt abgehakt')},
+  bk:async(d,id,f)=>{const b=id==='new'?null:S.bk.find(x=>x.id===id);if(id!=='new'&&!b)fail('Buchung nicht gefunden');
+    const src=b?.source||'manual';const p={id:b?.id||null,description:(d.description||'').trim(),ext_ref:d.ext_ref||'',note:d.note||''};
+    if(!p.description)fail('Bitte Beschreibung eingeben');
+    if(src!=='sport'){const a=num(d.amount);if(!(a>0))fail('Bitte gültigen Betrag eingeben');p.amount=String(r2(a));p.day=d.day;if(!p.day)fail('Bitte Datum eingeben')}
+    if(src==='manual'||src==='import'){p.category=d.category;p.kind=catKind(d.category);p.pay_method=d.pay_method;if(!p.kind)fail('Bitte Kategorie wählen')}
+    if(src==='sport')p.category=d.category;
+    if(b&&p.day&&p.day.slice(0,4)!==String(b.year))fail('Das Jahr kann nicht geändert werden – bitte stornieren und neu buchen');
+    const file=f?.elements.receipt?.files?.[0];if(file)p.receipt_path=await uploadReceipt(file);
+    await rpc('save_booking',{p});ui.edit=null;flash(b?'Änderung gespeichert':'Gebucht')}
 };
 
-/* ---------- Render ---------- */
+/* ---------- Render (Eingaben bleiben beim Neuzeichnen erhalten) ---------- */
 const app=document.getElementById('app');
-function render(){let h=ONLINE?onlineBar():demoBar();
-  if(ONLINE&&OV[ui.who])h+=OV[ui.who]();
+const fkey=f=>f.dataset.f+'|'+(f.dataset.id||'');
+const hasFile=()=>[...document.querySelectorAll('input[type=file]')].some(i=>i.files&&i.files.length);
+function render(){let h=onlineBar();
+  if(OV[ui.who])h+=OV[ui.who]();
   else if(ui.who==='admin')h+=viewAdmin();else if(ui.who==='new')h+=viewJoin();else h+=viewMember(ui.who);
-  if(ui.beleg){const [k,id]=ui.beleg.split(':'),src=(k==='e'?S.exp:S.inc).find(x=>x.id===id)?.receipt;if(src)h+=`<div class="ov" data-a="closeBeleg" role="dialog" aria-label="Beleg"><img src="${esc(src)}" alt="Beleg"></div>`}
+  if(ui.beleg)h+=`<div class="ov" data-a="closeBeleg" role="dialog" aria-label="Beleg">${ui.beleg.pdf?`<div class="pdf"><p>PDF-Beleg</p><a class="btn on" style="display:inline-flex;align-items:center" href="${esc(ui.beleg.url)}" target="_blank" rel="noopener">PDF öffnen</a></div>`:`<img src="${esc(ui.beleg.url)}" alt="Beleg">`}</div>`;
   if(ui.msg)h+=`<div class="toast" role="status">${esc(ui.msg)}</div>`;
-  app.innerHTML=h}
+  const keep={};document.querySelectorAll('form[data-f] input[type=file]').forEach(i=>{if(i.files&&i.files.length)keep[fkey(i.form)+'|'+i.name]=i});
+  const ae=document.activeElement,fk=ae&&ae.form&&ae.form.dataset.f&&ae.name?fkey(ae.form)+'|'+ae.name:null;let sel=null;try{sel=fk?[ae.selectionStart,ae.selectionEnd]:null}catch(e){}
+  app.innerHTML=h;
+  app.querySelectorAll('form[data-f]').forEach(f=>{const k=fkey(f),d=ui.drafts[k];
+    if(d)for(const [n,v] of Object.entries(d)){const el=f.elements[n];if(!el||el.type==='file'||el.disabled)continue;if(el.type==='checkbox')el.checked=!!v;else el.value=v}
+    f.querySelectorAll('input[type=file]').forEach(i=>{const o=keep[k+'|'+i.name];if(o)i.replaceWith(o)});
+    if(fk&&fk.startsWith(k+'|')){const el=f.elements[fk.slice(k.length+1)];if(el&&el.focus){el.focus();try{if(sel&&sel[0]!=null)el.setSelectionRange(sel[0],sel[1])}catch(e){}}}})}
 
-/* ---------- Aktionen ---------- */
-const A={
-  ask:id=>{ui.confirm=id;return 'keep'},
-  reset:()=>{S=seed();ui.sel=null;ui.person=null;flash('Beispieldaten wiederhergestellt')},
-  tab:id=>{ui.tab=id;ui.sel=null},
-  sel:id=>{ui.sel=id||null;scrollTo(0,0)},
-  person:id=>{ui.person=id||null;ui.claimShown=null},
-  join:(sid,x)=>{const w=x||ui.who;if(!people(ui.who).includes(w))return;const r=join(sid,w);flash((x?nm(w)+': ':'')+(r==='conf'?'dabei':'Termin voll – Warteliste'))},
-  leave:(sid,x)=>{const w=x||ui.who;if(!people(ui.who).includes(w))return;if(present(sid,w))return flash('Schon als „da“ gemeldet');const moved=leave(sid,w);flash('Abgesagt'+(moved.length&&canSeeWait(ui.who)?' – '+moved.map(nm).join(', ')+' rückt nach':''))},
-  here:(sid,x)=>{const w=x||ui.who;if(!people(ui.who).includes(w))return;const st=status(sid,w);if(!st){if(conf(sid).length>=S.set.max)return flash('Termin ist voll');join(sid,w)}
-    if(status(sid,w)==='wait')return flash('Steht noch auf der Warteliste');setAtt(sid,w,{self:true});flash(x?nm(w)+' ist da':'Eingecheckt')},
-  unhere:(sid,x)=>{const w=x||ui.who;if(!people(ui.who).includes(w))return;const a=att(sid,w);if(a&&a.ovr==null)setAtt(sid,w,{self:false})},
-  removeKid:id=>{const k=member(id);if(!k||k.guardian!==ui.who)return;k.active=false;Object.keys(S.sign).forEach(sid=>{const x=getS(sid);if(x&&x.date>=today()&&!present(sid,id))S.sign[sid]=list(sid).filter(v=>v!==id)});flash(k.name+' entfernt')},
-  paidGroup:mid=>{let tot=0;peopleAll(mid).forEach(id=>{const L=ledger(id);if(L.open>0){S.pay.push({id:uid(),mid:id,amt:L.open,date:today(),note:''});tot+=L.open}});if(tot)flash(nm(mid)+': '+eur(tot)+' als bezahlt gebucht')},
-  toggleHere:(sid,mid)=>{setAtt(sid,mid,{ovr:!present(sid,mid)})},
-  adminLeave:(sid,mid)=>{if(present(sid,mid))return flash(nm(mid)+' ist als „da“ markiert – erst auf „Da?“ zurücksetzen');const moved=leave(sid,mid);flash(nm(mid)+' entfernt'+(moved.length?' – '+moved.map(nm).join(', ')+' rückt nach':''))},
-  cancel:sid=>{S.ovr[sid]={...S.ovr[sid],cancelled:true};flash('Termin abgesagt')},
-  uncancel:sid=>{S.ovr[sid]={...S.ovr[sid],cancelled:false}},
-  swapSport:sid=>{const s=getS(sid);S.ovr[sid]={...S.ovr[sid],sport:s.sport==='Fußball'?'Volleyball':'Fußball'}},
-  delExtra:sid=>{S.extras=S.extras.filter(x=>x.id!==sid);delete S.sign[sid];delete S.att[sid];delete S.ovr[sid];ui.sel=null;flash('Extra-Termin gelöscht')},
-  paid:mid=>{const L=ledger(mid);if(L.open>0){S.pay.push({id:uid(),mid,amt:L.open,date:today(),note:''});flash(nm(mid)+': '+eur(L.open)+' als bezahlt gebucht')}},
-  undoPay:id=>{S.pay=S.pay.filter(p=>p.id!==id);flash('Zahlung storniert')},
-  beleg:id=>{ui.beleg=id},
-  closeBeleg:()=>{ui.beleg=null},
-  payNow:id=>{const e=S.exp.find(e=>e.id===id);if(e){e.date=today();flash(e.label+' als bezahlt gebucht')}},
-  delInc:id=>{S.inc=S.inc.filter(i=>i.id!==id);flash('Einnahme gelöscht')},
-  csv:()=>{try{const b=new Blob(['\ufeff'+csv()],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kassenbuch'+(ui.month?'-'+ui.month:'')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){flash('Download nicht möglich – bitte „Als Tabelle kopieren“')}},
-  copyCsv:()=>{try{navigator.clipboard.writeText(tsv()).then(()=>{flash('Tabelle kopiert – in Excel einfügen');render()},()=>{flash('Kopieren nicht möglich');render()})}catch(e){flash('Kopieren nicht möglich')}},
-  pdf:()=>{printBook();try{window.print()}catch(e){flash('Drucken nicht möglich')}},
-  delExp:id=>{S.exp=S.exp.filter(e=>e.id!==id);flash('Ausgabe gelöscht')},
-  stopExp:id=>{const e=S.exp.find(e=>e.id===id);if(e)e.end=today();flash('Wiederholung beendet')},
-  plan:(mid,x)=>{const m=member(mid);m.flat=x==='flat'?{amount:S.set.flatPrice,from:S.set.flatFrom,until:S.set.flatUntil}:null},
-  helper:mid=>{const m=member(mid);m.helper=!m.helper;flash(m.name+(m.helper?' darf die Warteliste sehen':' sieht die Warteliste nicht mehr'))},
-  archive:mid=>{kids(mid).forEach(k=>A.archive(k.id));member(mid).active=false;Object.keys(S.sign).forEach(sid=>{const x=getS(sid);if(x&&x.date>=today())S.sign[sid]=list(sid).filter(x=>x!==mid)});ui.person=null;flash('Person entfernt')},
-  copy:txt=>{try{navigator.clipboard.writeText(txt).then(()=>{flash('Link kopiert');render()},()=>{flash('Kopieren nicht möglich – bitte Link markieren');render()})}catch(e){flash('Kopieren nicht möglich')}}
-};
-const F={
-  addKid:d=>{const n=d.name.trim();if(!n)return;if(kids(ui.who).some(k=>k.name.toLowerCase()===n.toLowerCase()))return flash('Den Namen hast du schon');if(kids(ui.who).length>=6)return flash('Höchstens 6 Mitkommende');S.members.push({id:'m'+uid(),name:n,flat:null,active:true,guardian:ui.who});flash(n+' hinzugefügt')},
-  join:d=>{const n=d.name.trim();if(!n)return;const ex=S.members.find(m=>m.active&&!m.guardian&&m.name.toLowerCase()===n.toLowerCase());
-    if(ex)return flash('„'+ex.name+'“ gibt es schon – bitte z. B. mit Nachnamen-Initial eintragen');
-    const m={id:'m'+uid(),name:n,flat:null,active:true};S.members.push(m);ui.who=m.id;flash('Willkommen, '+n)},
-  extra:d=>{if(d.end<=d.start)return flash('Ende muss nach Beginn liegen');const id='x'+uid();S.extras.push({id,date:d.date,start:d.start,end:d.end,sport:d.sport,loc:d.loc.trim()});flash('Extra-Termin angelegt')},
-  loc:(d,sid)=>{S.ovr[sid]={...S.ovr[sid],loc:d.loc.trim()};flash('Ort geändert')},
-  addTo:(d,sid)=>{const r=join(sid,d.mid);flash(nm(d.mid)+(r==='conf'?' zugesagt':' auf Warteliste'))},
-  exp:async d=>{const a=num(d.amount);if(!(a>0))return flash('Bitte gültigen Betrag eingeben');const rc=await shrink(d.receipt);
-    S.exp.push({id:uid(),label:d.label.trim(),cat:CATS.includes(d.cat)?d.cat:'Sonstiges',amount:a,date:d.date,monthly:!!d.monthly,end:null,receipt:rc});flash(d.date>today()&&!d.monthly?'Als geplante Ausgabe gespeichert':'Ausgabe gespeichert')},
-  inc:async d=>{const a=num(d.amount);if(!(a>0))return flash('Bitte gültigen Betrag eingeben');if(d.date>today())return flash('Einnahmen bitte erst am Zahltag eintragen');const rc=await shrink(d.receipt);
-    S.inc.push({id:uid(),label:d.label.trim(),cat:'Sonstige Einnahme',amount:a,date:d.date,receipt:rc});flash('Einnahme gespeichert')},
-  payAmt:(d,mid)=>{const a=num(d.amt);if(!(a>0))return flash('Bitte gültigen Betrag eingeben');S.pay.push({id:uid(),mid,amt:a,date:today(),note:''});flash(eur(a)+' gebucht')},
-  rename:(d,mid)=>{member(mid).name=d.name.trim();flash('Name geändert')},
-  addMember:d=>{const n=d.name.trim();if(!n)return;const g=d.guardian||null;S.members.push({id:'m'+uid(),name:n,flat:null,active:true,guardian:g});flash(n+' hinzugefügt')},
-  settings:d=>{const p=num(d.price),fp=num(d.flatPrice),mx=parseInt(d.max,10);
-    if(!(p>=0)||!(fp>=0)||!(mx>0))return flash('Bitte gültige Zahlen eingeben');
-    if(d.flatUntil<d.flatFrom)return flash('„Bis“ liegt vor „ab“');
-    if(d.end<=d.start)return flash('Ende muss nach Beginn liegen');
-    const busy=Math.max(0,...Object.keys(S.sign).filter(sid=>{const x=getS(sid);return x&&x.date>=today()}).map(sid=>Math.min(list(sid).length,S.set.max)));
-    if(mx<busy)return flash('Es gibt schon Termine mit '+busy+' Zusagen – Maximum nicht darunter');
-    Object.assign(S.set,{price:p,flatPrice:fp,max:mx,flatFrom:d.flatFrom,flatUntil:d.flatUntil,start:d.start,end:d.end,locMo:d.locMo.trim(),locDi:d.locDi.trim()});flash('Gespeichert')}
-};
 let busy=false;
-async function runRemote(fn,args){if(busy)return;busy=true;app.classList.add('busy');
-  try{await fn(...args);await reload()}catch(err){flash(errText(err))}finally{busy=false;app.classList.remove('busy');ui.confirm=null;render()}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.tagName==='A')e.preventDefault();
-  const a=b.dataset.a,args=[b.dataset.id,b.dataset.x];
-  if(ONLINE&&R[a]){ui.confirm=null;return runRemote(R[a],args)}
-  const r=A[a]?.(...args);if(r!=='keep')ui.confirm=null;save();render()});
+async function run(fn,args,form){if(busy)return;busy=true;app.classList.add('busy');
+  try{const r=await fn(...args);
+    if(form){delete ui.drafts[fkey(form)];form.querySelectorAll('input[type=file]').forEach(i=>{i.value=''})}
+    if(r!=='local'&&r!=='noreload')await reload()}
+  catch(err){flash(errText(err));ui.confirm=null}
+  finally{busy=false;app.classList.remove('busy');render()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+  if(b.tagName==='A')e.preventDefault();
+  const a=b.dataset.a;if(!R[a])return;
+  if(a!=='ask')ui.confirm=null;
+  if(a!=='closeBeleg'&&a!=='beleg')ui.beleg=null;
+  run(R[a],[b.dataset.id,b.dataset.x])});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;const d=Object.fromEntries(new FormData(f));
-  if(ONLINE&&RF[f.dataset.f])return runRemote(RF[f.dataset.f],[d,f.dataset.id]);
-  Promise.resolve(F[f.dataset.f]?.(d,f.dataset.id)).then(()=>{ui.confirm=null;save();render()})});
+  if(RF[f.dataset.f])run(RF[f.dataset.f],[d,f.dataset.id,f],f)});
+document.addEventListener('input',e=>{const el=e.target,f=el.form;if(!f||!f.dataset.f||!el.name||el.type==='file'||el.type==='password')return;
+  (ui.drafts[fkey(f)]=ui.drafts[fkey(f)]||{})[el.name]=el.type==='checkbox'?el.checked:el.value});
 document.addEventListener('change',e=>{const c=e.target.dataset.c;if(!c)return;
-  if(c==='who'){ui.who=e.target.value;ui.sel=null;ui.person=null}
-  if(c==='sim'&&e.target.value)ui.sim=e.target.value;
+  if(c==='year'){ui.year=+e.target.value;ui.month=null}
   if(c==='month')ui.month=e.target.value||null;
-  ui.confirm=null;save();render()});
+  ui.confirm=null;render()});
 
-/* Einladungslink ?e=CODE: ohne gespeicherte Person direkt zur Namenseingabe */
-if(ONLINE)boot();else{
-try{const q=new URLSearchParams(location.search).get('e');if(q&&q===S.set.code&&(ui.who==='admin'||!member(ui.who)))ui.who='new'}catch(e){}
-render();}
-try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+boot();
 }
 </script>
+<div id="print"></div>
 </body>
 </html>
