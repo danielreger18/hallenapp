@@ -83,7 +83,10 @@ Deno.serve(async (req) => {
       const [info] = await sql`
         select to_char(public.berlin_today() + (8 - extract(isodow from public.berlin_today())::int), 'DD.MM.') as mon,
                (select max_players from public.settings where id = 1) as mx`;
-      const subs = await sql<Sub[]>`select endpoint, p256dh, auth from public.push_subs`;
+      // nur an aktive Teilnehmer und freigeschaltete Verwalter
+      const subs = await sql<Sub[]>`select p.endpoint, p.p256dh, p.auth from public.push_subs p
+        where exists (select 1 from public.members m where m.user_id = p.user_id and m.active)
+           or exists (select 1 from public.admins a where a.user_id = p.user_id)`;
       const res = await sendTo(c, subs, {
         title: "Anmeldung offen",
         body: `Die Termine ab Mo ${info.mon} sind freigeschaltet. Wer zuerst kommt: max. ${info.mx} Plätze.`,

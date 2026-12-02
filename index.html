@@ -199,11 +199,12 @@ const payer=mid=>member(mid)?.guardian||mid;
 const dn=id=>{const m=member(id);return m&&m.guardian?m.name+' ('+nm(m.guardian)+')':nm(id)};
 const isBar=b=>b.pay_method==='Bar';
 /* Buchungen chronologisch mit laufendem Saldo (Bar + Konto zusammen, ab Anfangsbestand) */
+const inBooks=b=>!S.ms||b.day>=S.ms.books_from;   // Anfangsbestand gilt am books_from; frühere Buchungen zählen nicht
 function journal(){const ms=S.ms||{opening_cash:0,opening_bank:0};let bal=r2(+ms.opening_cash + +ms.opening_bank);
-  return S.bk.slice().sort((a,b)=>a.day.localeCompare(b.day)||a.year-b.year||a.seq-b.seq).map(b=>{
+  return S.bk.filter(inBooks).sort((a,b)=>a.day.localeCompare(b.day)||a.year-b.year||a.seq-b.seq).map(b=>{
     if(!b.cancelled&&b.kind!=='transfer')bal=r2(bal+(b.kind==='in'?b.amount:-b.amount));return {...b,bal}})}
 function balances(until){const ms=S.ms||{opening_cash:0,opening_bank:0};let cash=+ms.opening_cash,bank=+ms.opening_bank;
-  S.bk.forEach(b=>{if(b.cancelled||(until&&b.day>until))return;
+  S.bk.forEach(b=>{if(b.cancelled||!inBooks(b)||(until&&b.day>until))return;
     if(b.kind==='transfer'){cash-=b.amount;bank+=b.amount}
     else{const v=b.kind==='in'?b.amount:-b.amount;if(isBar(b))cash+=v;else bank+=v}});
   return {cash:r2(cash),bank:r2(bank),tot:r2(cash+bank)}}
@@ -211,7 +212,7 @@ const catKind=c=>S.cats.find(x=>x.name===c)?.kind;
 const yearsOf=()=>{const ys=new Set(S.bk.map(b=>b.year));ys.add(+today().slice(0,4));return [...ys].sort((a,b)=>b-a)};
 const kindLbl=b=>b.kind==='transfer'?'Umbuchung':b.kind==='in'?'Einnahme':'Ausgabe';
 function yearReport(y){const rows=S.bk.filter(b=>b.year===y&&!b.cancelled&&b.kind!=='transfer');
-  const cats=S.cats.map(c=>{const xs=rows.filter(b=>b.category===c.name);const s=r2(xs.reduce((t,b)=>t+b.amount,0));return {...c,sum:s,n:xs.length}}).filter(c=>c.n);
+  const cats=S.cats.map(c=>{const xs=rows.filter(b=>b.category===c.name&&b.kind===c.kind);const s=r2(xs.reduce((t,b)=>t+b.amount,0));return {...c,sum:s,n:xs.length}}).filter(c=>c.n);
   const inS=r2(cats.filter(c=>c.kind==='in').reduce((t,c)=>t+c.sum,0)),outS=r2(cats.filter(c=>c.kind==='out').reduce((t,c)=>t+c.sum,0));
   cats.forEach(c=>{const base=c.kind==='in'?inS:outS;c.avg=c.n?r2(c.sum/c.n):0;c.share=base?c.sum/base:0});
   const months=[];for(let m=1;m<=12;m++){const k=y+'-'+pad(m),xs=rows.filter(b=>b.day.startsWith(k));
@@ -539,7 +540,7 @@ function adminEinst(){const s=S.set,P=S.prices,ms=S.ms;
   <div class="two"><label>Beginn<input type="time" name="start" value="${esc(s.start)}" required></label><label>Ende<input type="time" name="end" value="${esc(s.end)}" required></label></div>
   <label>Halle montags<input name="locMo" value="${esc(s.locMo)}" required maxlength="60"></label>
   <label>Halle dienstags<input name="locDi" value="${esc(s.locDi)}" required maxlength="60"></label>
-  <div class="two"><label>Eintragen öffnet am<select name="openDow">${[1,2,3,4,5,6,7].map(d=>`<option value="${d}"${s.openDow===d?' selected':''}>${WDL[d]}</option>`).join('')}</select></label><label>um (Uhr)<input type="time" name="openTime" value="${esc(s.openTime)}" required></label></div>
+  <div class="two"><label>Eintragen öffnet am<select name="openDow">${[1,2,3,4,5,6,7].map(d=>`<option value="${d}"${s.openDow===d?' selected':''}>${WDL[d]}</option>`).join('')}</select></label><label>um (Uhr)<input type="time" name="openTime" value="${esc(s.openTime)}" max="23:50" required></label></div>
   <small class="mut">…jeweils für die Termine der Folgewoche (Mo–So). Wer zuerst kommt, ist dabei; danach Warteliste.</small>
   <button class="on">Speichern</button></form>
   <div class="note">Sportwechsel: Woche ab Mo ${fdy(s.anchor)} montags Fußball, dienstags Volleyball; jede Folgewoche umgekehrt.</div>`;
@@ -666,15 +667,15 @@ const OV={
 /* Klick-Aktionen */
 const R={
   ask:async id=>{ui.confirm=id;return 'local'},
-  tab:async id=>{ui.tab=id;ui.sel=null;ui.edit=null;ui.dep=null;ls.set('halle-tab',id);return 'local'},
-  sel:async id=>{ui.sel=id||null;scrollTo(0,0);return 'local'},
-  person:async id=>{ui.person=id||null;ui.claimShown=null;return 'local'},
+  tab:async id=>{ui.drafts={};ui.tab=id;ui.sel=null;ui.edit=null;ui.dep=null;ls.set('halle-tab',id);return 'local'},
+  sel:async id=>{ui.drafts={};ui.sel=id||null;scrollTo(0,0);return 'local'},
+  person:async id=>{ui.drafts={};ui.person=id||null;ui.claimShown=null;return 'local'},
   closeBeleg:async()=>{ui.beleg=null;return 'local'},
-  bkNew:async()=>{ui.edit='new';return 'local'},
-  bkEdit:async id=>{ui.edit=id;return 'local'},
+  bkNew:async()=>{ui.drafts={};ui.edit='new';return 'local'},
+  bkEdit:async id=>{ui.drafts={};ui.edit=id;return 'local'},
   bkClose:async()=>{delete ui.drafts['bk|'+ui.edit];ui.edit=null;return 'local'},
-  depOpen:async m=>{ui.dep=m;return 'local'},
-  depClose:async()=>{ui.dep=null;return 'local'},
+  depOpen:async m=>{ui.drafts={};ui.dep=m;return 'local'},
+  depClose:async()=>{ui.drafts={};ui.dep=null;return 'local'},
   logout:async()=>{await sb.auth.signOut();S=emptyS();await whoAmI()},
   toClaim:async()=>{ui.who='claim';return 'local'},
   toLogin:async()=>{ui.who='login';return 'local'},
@@ -802,8 +803,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   run(R[a],[b.dataset.id,b.dataset.x])});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;const d=Object.fromEntries(new FormData(f));
   if(RF[f.dataset.f])run(RF[f.dataset.f],[d,f.dataset.id,f],f)});
-document.addEventListener('input',e=>{const el=e.target,f=el.form;if(!f||!f.dataset.f||!el.name||el.type==='file'||el.type==='password')return;
-  (ui.drafts[fkey(f)]=ui.drafts[fkey(f)]||{})[el.name]=el.type==='checkbox'?el.checked:el.value});
+const remember=e=>{const el=e.target,f=el.form;if(!f||!f.dataset.f||!el.name||el.type==='file'||el.type==='password')return;
+  (ui.drafts[fkey(f)]=ui.drafts[fkey(f)]||{})[el.name]=el.type==='checkbox'?el.checked:el.value};
+document.addEventListener('input',remember);document.addEventListener('change',remember);
 document.addEventListener('change',e=>{const c=e.target.dataset.c;if(!c)return;
   if(c==='year'){ui.year=+e.target.value;ui.month=null}
   if(c==='month')ui.month=e.target.value||null;

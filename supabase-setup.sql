@@ -1003,6 +1003,29 @@ begin
   raise notice 'Übernommen: % Vorgänge. Geplante (zukünftige) Ausgaben nicht übernommen: %', n, n_future;
 end $$;
 
+-- Sammelbuchungen nur in eine Einnahmen-Kategorie; Änderungen an Anfangsbeständen protokollieren
+create table if not exists public.money_settings_log (
+  id bigint generated always as identity primary key, at timestamptz not null default now(),
+  by_user uuid default auth.uid(), old_row jsonb, new_row jsonb
+);
+create or replace function public.money_settings_check() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from booking_categories where name = new.sport_category and kind = 'in') then
+    raise exception 'Für das Hallensport-Geld bitte eine Einnahmen-Kategorie wählen';
+  end if;
+  insert into money_settings_log (old_row, new_row) values (to_jsonb(old), to_jsonb(new));
+  return new;
+end $$;
+drop trigger if exists money_settings_check on public.money_settings;
+create trigger money_settings_check before update on public.money_settings for each row execute function public.money_settings_check();
+alter table public.money_settings_log enable row level security;
+drop policy if exists msl_read on public.money_settings_log;
+create policy msl_read on public.money_settings_log for select to authenticated using (public.is_kasse());
+grant select on public.money_settings_log to authenticated;
+revoke all on public.money_settings_log from anon;
+revoke execute on function public.money_settings_check() from anon, public, authenticated;
+
 -- ---------- Zugriff ----------
 alter table public.booking_categories enable row level security;
 alter table public.money_settings enable row level security;
@@ -1048,9 +1071,7 @@ create policy belege_read on storage.objects for select to authenticated
   using (bucket_id = 'belege' and public.is_kasse());
 create policy belege_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'belege' and public.is_kasse());
-create policy belege_update on storage.objects for update to authenticated
-  using (bucket_id = 'belege' and public.is_kasse()) with check (bucket_id = 'belege' and public.is_kasse());
--- Kein Löschen von Belegen (auch nicht für die Kasse).
+-- Kein Überschreiben und kein Löschen von Belegen (auch nicht für die Kasse).
 
 
 -- ---------- Konten freischalten (einmalig) ----------
