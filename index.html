@@ -3,116 +3,125 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1c1a19">
+<meta name="theme-color" content="#faf7f1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Halle">
 <title>Hallen-App</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<script>/* Darstellung früh setzen, damit nichts aufblitzt */try{const t=localStorage.getItem('halle-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-/* VOICE: sachlich, knapp, wie eine Hallenanzeige.
-   IDEA: Anzeigetafel in der Sporthalle (Entwurf C).
-   PICTURE: die große Zahl oben: wer kommt / wer ist da / Kassenstand.
-   COLOUR/TYPE: dunkles Braungrau, Signalrot als Akzent, Gelb = zugesagt, Grün = da; Oswald + Inter.
-   LAYOUT: eine Spalte, Handy zuerst, max. 520px breit. */
-:root{color-scheme:dark;--bg:#1c1a19;--card:#2a2725;--line:#34302d;--ink:#f3eee8;--mut:#a9a29a;--acc:#ff6b57;--yel:#f2c14e;--grn:#58c77b;--brd:#4a4542}
+/* VOICE: ruhig, sachlich, gut lesbar – wie ein ordentlich geführtes Vereinsheim.
+   IDEA: Entwurf 3 „Vereinsheim“ (gewählt 02.12.2026).
+   PICTURE: die große Zahl oben in einer hellen Karte: wer kommt / wer ist da / Kassenstand.
+   COLOUR/TYPE: Creme + Tannengrün, Terrakotta für Minus/Absagen, Bernstein = zugesagt; Fraunces (Überschriften) + Manrope.
+   LAYOUT: eine Spalte, Handy zuerst, max. 520px breit. Hell, Dunkel oder automatisch nach Handy. */
+:root{color-scheme:light;--bg:#faf7f1;--card:#fffdf9;--line:#ece4d8;--ink:#2a231d;--mut:#6f6459;--acc:#2f6b4f;--ai:#fff;--yel:#a86b12;--grn:#2f7d4f;--bad:#b4472f;--brd:#d9cdbd;--chip:#f2ece2;--ibg:#fff;--edit:#fbf3e3;--sh:0 1px 2px rgba(42,35,29,.04)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1613;--card:#241f1a;--line:#332c25;--ink:#f3ece3;--mut:#a89b8c;--acc:#7cc49a;--ai:#10241a;--yel:#e3b04b;--grn:#7cc49a;--bad:#e8826a;--brd:#3d352d;--chip:#2c2620;--ibg:#1e1a16;--edit:#2a2219;--sh:none}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1a1613;--card:#241f1a;--line:#332c25;--ink:#f3ece3;--mut:#a89b8c;--acc:#7cc49a;--ai:#10241a;--yel:#e3b04b;--grn:#7cc49a;--bad:#e8826a;--brd:#3d352d;--chip:#2c2620;--ibg:#1e1a16;--edit:#2a2219;--sh:none}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 #app{max-width:520px;margin:0 auto;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
-.os{font-family:Oswald,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.os{font-family:Manrope,system-ui,sans-serif;font-weight:600}
 .mut{color:var(--mut)}.sm{font-size:13px}
-.demo{background:#000;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.demo{background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
 .demo b{color:var(--yel);font-weight:600}
-.demo select,.demo input{font-size:14px;min-height:36px;background:var(--card);color:var(--ink);border:1px solid var(--brd);border-radius:8px;padding:4px 8px}
-.top{padding:20px 16px 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.top h1{font:700 26px/1.05 Oswald,sans-serif;text-transform:uppercase;margin:0}
-.score{margin:6px 12px;border-radius:14px;background:var(--card);padding:16px;text-align:center}
-.score .os{font-size:14px;color:var(--acc)}
-.score .n{font:700 clamp(52px,17vw,72px)/1 Oswald,sans-serif;margin:6px 0;white-space:nowrap}
-.score .n span{color:var(--mut);font-size:.5em}
-.ctas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 12px}
+.demo select,.demo input{font-size:14px;min-height:36px;background:var(--ibg);color:var(--ink);border:1px solid var(--brd);border-radius:8px;padding:4px 8px}
+.top{padding:20px 18px 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.top h1{font:700 28px/1.1 Fraunces,Georgia,serif;margin:0;letter-spacing:-.01em}
+.score{margin:8px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);padding:16px 18px;text-align:left}
+.score .os{font-size:13px;color:var(--acc)}
+.score .n{font:800 clamp(46px,14vw,58px)/1 Manrope,sans-serif;margin:8px 0 4px;white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.score .n span{color:var(--mut);font-size:.42em;font-weight:600;letter-spacing:0}
+.ctas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 14px}
 .ctas.one{grid-template-columns:1fr}
-button,.btn{font:700 16px Oswald,sans-serif;text-transform:uppercase;min-height:52px;border-radius:12px;border:1px solid var(--brd);background:transparent;color:var(--ink);cursor:pointer;padding:0 14px}
-button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
-button.go{background:var(--grn);border-color:var(--grn);color:var(--bg)}
-button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
-.mk{min-height:44px;padding:0 12px;border-radius:9px;border:1px solid var(--grn);color:var(--grn);font-size:14px;white-space:nowrap;flex:none}
-.mk.on{background:var(--grn);color:var(--bg)}
-.mk.red{border-color:var(--acc);color:var(--acc)}
-.mk.red.on{background:var(--acc);color:var(--bg)}
+button,.btn{font:700 15px Manrope,sans-serif;min-height:50px;border-radius:12px;border:1.5px solid var(--brd);background:var(--card);color:var(--ink);cursor:pointer;padding:0 14px;text-decoration:none}
+button.on,.btn.on{background:var(--acc);border-color:var(--acc);color:var(--ai)}
+button.go{background:var(--grn);border-color:var(--grn);color:var(--ai)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+.mk{min-height:40px;padding:0 12px;border-radius:10px;border:1.5px solid var(--acc);background:transparent;color:var(--acc);font-size:14px;white-space:nowrap;flex:none}
+.mk.on{background:var(--acc);color:var(--ai)}
+.mk.red{border-color:var(--bad);color:var(--bad)}
+.mk.red.on{background:var(--bad);color:var(--ai)}
 .mk.gr{border-color:var(--brd);color:var(--mut)}
-.h{font:500 14px Oswald,sans-serif;text-transform:uppercase;color:var(--mut);margin:22px 14px 6px;display:flex;justify-content:space-between}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin:0 12px}
-.grid div{background:var(--card);border-radius:8px;padding:8px 4px;text-align:center;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.grid i,.dot{display:block;width:9px;height:9px;border-radius:50%;margin:0 auto 4px;background:#5b5550}
+.h{font:700 17px/1.2 Fraunces,Georgia,serif;color:var(--ink);margin:24px 18px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.h span:last-child:not(:first-child){font:600 12px Manrope,sans-serif;color:var(--mut)}
+.grid{display:flex;flex-wrap:wrap;gap:6px;margin:0 14px}
+.grid div{background:var(--chip);border-radius:10px;padding:6px 10px;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;display:flex;align-items:center;gap:6px}
+.grid i,.dot{display:block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--mut)}
 .grid .c i,.dot.c{background:var(--yel)}.grid .d i,.dot.d{background:var(--grn)}
-.grid .me{outline:1px solid var(--acc)}
-.leg{display:flex;flex-wrap:wrap;gap:14px;margin:8px 14px;font-size:13px;color:var(--mut)}
+.grid .me{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.leg{display:flex;flex-wrap:wrap;gap:14px;margin:8px 18px;font-size:13px;color:var(--mut)}
 .leg .dot{display:inline-block;margin:0 5px 0 0}
-.row{display:flex;justify-content:space-between;align-items:center;margin:0 12px;padding:10px 4px;border-bottom:1px solid var(--line);gap:10px}
+.row{display:flex;justify-content:space-between;align-items:center;margin:0 14px;padding:12px 4px;border-bottom:1px solid var(--line);gap:10px}
 .row>.t{flex:1}
 .row small{color:var(--mut);font-size:13px;display:block}
-.row .amt{font:700 18px Oswald,sans-serif;white-space:nowrap}
+.row .amt{font:700 17px Manrope,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tap{cursor:pointer}
 .x{opacity:.5;text-decoration:line-through}
-.owe{margin:12px;padding:14px;border-radius:12px;border:1px dashed var(--acc);display:flex;justify-content:space-between;align-items:center;gap:10px}
-.owe b{font:700 30px Oswald,sans-serif;color:var(--acc);white-space:nowrap}
+.owe{margin:12px 14px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--bad);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.owe b{font:800 28px Manrope,sans-serif;color:var(--bad);white-space:nowrap}
 .owe.ok{border-color:var(--grn)}.owe.ok b{color:var(--grn)}
-.bar{height:10px;border-radius:5px;background:var(--line);margin:8px 0 6px;overflow:hidden;display:flex}
+.bar{height:8px;border-radius:99px;background:var(--line);margin:8px 0 6px;overflow:hidden;display:flex}
 .bar i{display:block;height:100%}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 12px 0;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}
-.tabs button{min-height:44px;font-size:14px;border-radius:10px}
-form.f{margin:0 12px;display:grid;gap:8px}
-label{font-size:13px;color:var(--mut);display:grid;gap:4px}
-input,select{font:16px Inter,sans-serif;min-height:46px;background:var(--card);color:var(--ink);border:1px solid var(--brd);border-radius:10px;padding:8px 12px;width:100%}
-input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--grn)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0;position:sticky;top:0;background:var(--bg);padding:8px 12px;z-index:2;border-bottom:1px solid var(--line)}
+.tabs button{min-height:40px;font-size:13px;border-radius:10px;border:0;background:transparent;color:var(--mut);padding:0 2px}
+.tabs button.on{background:var(--acc);color:var(--ai)}
+form.f{margin:0 14px;display:grid;gap:10px}
+label{font-size:13px;font-weight:600;color:var(--mut);display:grid;gap:4px}
+input,select{font:500 16px Manrope,sans-serif;min-height:46px;background:var(--ibg);color:var(--ink);border:1.5px solid var(--brd);border-radius:10px;padding:8px 12px;width:100%}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
+input[type=file]{min-height:0;padding:10px 12px;font-size:14px}
 .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.note{margin:10px 12px;padding:10px 12px;border-radius:10px;background:var(--card);font-size:13px;color:var(--mut)}
+.note{margin:10px 14px;padding:12px 14px;border-radius:12px;background:var(--chip);font-size:13px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:90vw;z-index:9;animation:up .2s}
 .tabs.five{grid-template-columns:repeat(5,1fr)}.tabs.five button{font-size:13px;padding:0 4px}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .ov img{max-width:100%;max-height:100%;border-radius:8px}
 .cats{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:0 16px;font-size:14px}
 .cats span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
-.verdict{margin:6px 12px;border-radius:14px;padding:14px 16px;border:2px solid var(--grn)}
-.verdict.bad{border-color:var(--acc)}
-.verdict .big{font:700 26px Oswald,sans-serif;text-transform:uppercase}
+.verdict{margin:8px 14px;border-radius:16px;padding:14px 16px;border:2px solid var(--grn);background:var(--card)}
+.verdict.bad{border-color:var(--bad)}
+.verdict .big{font:700 24px/1.2 Fraunces,Georgia,serif}
 .verdict .cats{margin:8px 0 0}
 #print{display:none}
 @media print{body{background:#fff;color:#000}#app{display:none}#print{display:block;font:12px Arial,sans-serif;color:#000}
 #print table{border-collapse:collapse;width:100%}#print th,#print td{border-bottom:1px solid #999;padding:4px 6px;text-align:left}#print td.n{text-align:right;white-space:nowrap}}
 #app.busy{opacity:.6;pointer-events:none}
-.bar2{display:flex;justify-content:flex-end;gap:8px;padding:8px 12px 0;font-size:13px;color:var(--mut);align-items:center}
+.bar2{display:flex;justify-content:flex-end;gap:8px;padding:8px 14px 0;font-size:13px;color:var(--mut);align-items:center}
 @keyframes up{from{opacity:0;transform:translate(-50%,10px)}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
-.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mut);margin-left:6px;vertical-align:2px;font-family:Inter,sans-serif;text-transform:none}
-.pill.r{background:var(--acc);color:var(--bg)}.pill.y{background:var(--yel);color:var(--bg)}.pill.g{background:var(--grn);color:var(--bg)}
-.empty{margin:6px 16px;color:var(--mut);font-size:14px}
-.join{padding:40px 16px}
-.join h1{font:700 40px/1.05 Oswald,sans-serif;text-transform:uppercase;margin:0 0 10px}
-.tabs.six{grid-template-columns:repeat(6,1fr)}.tabs.six button{font-size:12px;padding:0 2px}
+.pill{display:inline-block;font:600 12px Manrope,sans-serif;padding:1px 8px;border-radius:99px;background:var(--chip);color:var(--mut);margin-left:6px;vertical-align:1px}
+.pill.r{background:var(--bad);color:var(--ai)}.pill.y{background:var(--yel);color:var(--ai)}.pill.g{background:var(--grn);color:var(--ai)}
+.empty{margin:6px 18px;color:var(--mut);font-size:14px}
+.join{padding:40px 18px}
+.join h1{font:700 38px/1.08 Fraunces,Georgia,serif;margin:0 0 10px;letter-spacing:-.01em}
+.tabs.six{grid-template-columns:repeat(6,1fr)}.tabs.six button{font-size:12.5px;padding:0 1px}
 .tabs.three{grid-template-columns:repeat(3,1fr)}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 12px}
-.duo .score{margin:0}.duo .score .n{font-size:clamp(28px,9vw,40px)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 14px}
+.duo .score{margin:0;padding:14px}.duo .score .n{font-size:clamp(20px,6.4vw,28px)}
 .bk.st .t{opacity:.55}.bk.st .t>span:first-child{text-decoration:line-through}
-.edit{margin:4px 12px 10px;padding:12px;border-radius:12px;border:1px solid var(--yel);background:#24211f}
+.edit{margin:4px 14px 10px;padding:14px;border-radius:14px;border:1.5px solid var(--yel);background:var(--edit)}
 .edit form.f{margin:0}
-textarea{font:16px Inter,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--brd);border-radius:10px;padding:8px 12px;width:100%;min-height:64px}
-.rep{width:calc(100% - 24px);margin:0 12px;border-collapse:collapse;font-size:14px}
-.rep th,.rep td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
-.rep th{font:500 12px Oswald,sans-serif;text-transform:uppercase;color:var(--mut)}
+textarea{font:500 16px Manrope,sans-serif;background:var(--ibg);color:var(--ink);border:1.5px solid var(--brd);border-radius:10px;padding:8px 12px;width:100%;min-height:64px}
+.rep{width:calc(100% - 28px);margin:0 14px;border-collapse:collapse;font-size:14px}
+.rep th,.rep td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+.rep th{font:600 12px Manrope,sans-serif;color:var(--mut)}
 .rep td.n,.rep th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rep tr.sum td{font-weight:700;border-top:2px solid var(--brd)}
-.open{margin:6px 12px;border-radius:14px;border:2px dashed var(--yel);padding:14px 16px;text-align:center}
-.open b{font:700 22px Oswald,sans-serif;text-transform:uppercase;color:var(--yel);display:block}
+.open{margin:8px 14px;border-radius:16px;border:2px dashed var(--yel);padding:16px;text-align:center;background:var(--card)}
+.open b{font:700 22px Fraunces,Georgia,serif;color:var(--yel);display:block;margin:2px 0}
 .ov .pdf{background:var(--card);padding:20px;border-radius:12px;text-align:center}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--chip);margin:0 14px}
+.seg3 button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:14px;padding:0 4px}
+.seg3 button.on{background:var(--acc);color:var(--ai)}
 </style>
 </head>
 <body>
@@ -246,6 +255,12 @@ function comeBtn(s,who,self,big){const st=status(s.id,who),c=conf(s.id).length,h
 function hereBtn(s,who,self,big){const st=status(s.id,who),c=conf(s.id).length,x=self?'':esc(who),cls=big?'':'mk ';
   if(present(s.id,who))return `<button class="${cls}${big?'go':'on'}" data-a="unhere" data-id="${esc(s.id)}" data-x="${x}">${self?'Ich bin da':'Da'} ✓</button>`;
   return `<button class="${cls}" data-a="here" data-id="${esc(s.id)}" data-x="${x}" ${s.date===today()&&st!=='wait'&&(st==='conf'||c<S.set.max)?'':'disabled'}>${self?'Ich bin da':'Da'}</button>`}
+const themeNow=()=>{const t=ls.get('halle-theme');return t==='light'||t==='dark'?t:'auto'};
+function applyTheme(){const t=themeNow(),r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;
+  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#1a1613':'#faf7f1')}
+const themeCard=()=>{const t=themeNow();return `<div class="seg3" role="group" aria-label="Darstellung">${[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([k,l])=>`<button type="button" class="${t===k?'on':''}" aria-pressed="${t===k}" data-a="theme" data-id="${k}">${l}</button>`).join('')}</div>
+  <p class="empty sm">Gilt für dieses Gerät. „Automatisch“ folgt der Einstellung des Handys.</p>`};
 function pushCard(){
   if(pushState==='on')return `<div class="row"><span class="t">Mitteilung bei Freischaltung<small>Ist an. Du bekommst ${esc(WDL[S.set.openDow])} ${esc(S.set.openTime)} Uhr Bescheid.</small></span>${isStaff?'<button type="button" class="mk gr" data-a="pushTest">Test</button>':''}<button type="button" class="mk on" data-a="pushOff">An ✓</button></div>`;
   if(pushState==='off')return `<div class="row"><span class="t">Mitteilung bei Freischaltung<small>Bekomme ${esc(WDL[S.set.openDow])} ${esc(S.set.openTime)} Uhr eine Nachricht, sobald man sich eintragen kann.</small></span><button type="button" class="mk" data-a="pushOn">Einschalten</button></div>`;
@@ -281,6 +296,7 @@ function viewMember(mid){const m=member(mid);if(!m)return viewJoin();
     ks.map(k=>`<div class="row"><span class="t">${esc(k.name)}</span>${sure('rk'+k.id,'Entfernen','removeKid',k.id,'','mk gr')}</div>`).join('')+
     `<form class="f" data-f="addKid" style="margin-top:8px"><label>Person ohne Handy, z. B. dein Kind<div style="display:flex;gap:8px"><input name="name" required maxlength="30" placeholder="Name"><button class="mk" style="min-height:46px">Dazu</button></div></label></form>
     <p class="empty sm">Jede Person belegt einen eigenen Platz. Bezahlt wird nicht in der App, sondern direkt beim Verwalter.</p>`;
+  h+=`<div class="h"><span>Darstellung</span></div>`+themeCard();
   return h}
 
 /* ---------- Verwalter (Admin + Kasse) ---------- */
@@ -347,7 +363,7 @@ function adminKasse(){const B=balances(),t=today();
   const openSum=r2(open.reduce((s,x)=>s+x.sum,0));
   const D=depositMonths();
   return `<div class="top"><h1>Kasse</h1><span class="mut sm">nur Kasse sieht das</span></div>
-  <div class="score"><div class="os">Gesamt heute</div><div class="n" style="${B.tot<0?'color:var(--acc)':''}">${eur(B.tot)}</div><small class="mut">Barkasse + Vereinskonto</small></div>
+  <div class="score"><div class="os">Gesamt heute</div><div class="n" style="${B.tot<0?'color:var(--bad)':''}">${eur(B.tot)}</div><small class="mut">Barkasse + Vereinskonto</small></div>
   <div class="duo"><div class="score"><div class="os">Barkasse</div><div class="n">${eur(B.cash)}</div></div><div class="score"><div class="os">Vereinskonto</div><div class="n">${eur(B.bank)}</div></div></div>
   ${S.ms&&!+S.ms.opening_cash&&!+S.ms.opening_bank?`<div class="note">Tipp: Unter „Einst.“ den Kontostand und das Bargeld zum ${esc(fdy(S.ms.books_from))} eintragen, dann stimmen die Bestände.</div>`:''}
   <div class="h"><span>Offen bei Teilnehmern</span><span>${eur(openSum)}</span></div>
@@ -392,11 +408,11 @@ function adminBuch(){const ys=yearsOf();if(!ui.year||!ys.includes(ui.year))ui.ye
   let h=`<div class="top"><h1>Kassenbuch</h1><span class="mut sm">${S.bk.length} Buchungen</span></div>
   <form class="f"><div class="two"><label>Jahr<select data-c="year">${ys.map(y=>`<option${y===ui.year?' selected':''}>${y}</option>`).join('')}</select></label>
   <label>Monat<select data-c="month"><option value="">ganzes Jahr</option>${ms.map(m=>`<option value="${m}"${ui.month===m?' selected':''}>${mLabel(m)}</option>`).join('')}</select></label></div></form>
-  <div class="score"><div class="os">${ui.month?mLabel(ui.month):'Jahr '+ui.year} · Ergebnis</div><div class="n" style="font-size:44px">${eur(inS-outS)}</div><small class="mut">Einnahmen ${eur(inS)} · Ausgaben ${eur(outS)}</small></div>`;
+  <div class="score"><div class="os">${ui.month?mLabel(ui.month):'Jahr '+ui.year} · Ergebnis</div><div class="n" style="font-size:clamp(36px,11vw,46px)">${eur(inS-outS)}</div><small class="mut">Einnahmen ${eur(inS)} · Ausgaben ${eur(outS)}</small></div>`;
   h+=ui.edit==='new'?bkForm(null):`<div class="ctas one"><button class="on" data-a="bkNew">+ Neue Buchung</button></div>`;
   h+=`<div class="h"><span>Buchungen</span><span>${rows.length}</span></div>`;
   h+=rows.map(b=>{if(ui.edit===b.id)return bkForm(S.bk.find(x=>x.id===b.id));
-    const col=b.cancelled||b.kind==='transfer'?'var(--mut)':b.kind==='in'?'var(--grn)':'var(--acc)',sign=b.kind==='transfer'?'↔ ':b.kind==='in'?'+':'−';
+    const col=b.cancelled||b.kind==='transfer'?'var(--mut)':b.kind==='in'?'var(--grn)':'var(--bad)',sign=b.kind==='transfer'?'↔ ':b.kind==='in'?'+':'−';
     return `<div class="row tap bk${b.cancelled?' st':''}" data-a="bkEdit" data-id="${esc(b.id)}"><span class="t"><span>${esc(b.beleg_nr)} · ${esc(b.description)}</span>${b.cancelled?'<span class="pill r">storniert</span>':''}${b.source==='sport'?'<span class="pill">auto</span>':''}
       <small>${fdy(b.day)} · ${esc(b.kind==='transfer'?'Bar → Konto':b.category)} · ${esc(b.pay_method||'Umbuchung')}${b.ext_ref?' · '+esc(b.ext_ref):''}${b.receipt_path||b.has_legacy?' · 📎':''}${b.cancelled?' · '+esc(b.cancel_reason||''):' · Saldo '+eur(b.bal)}</small></span>
       <span class="amt" style="color:${col}">${sign}${eur(b.amount)}</span></div>`}).join('')||'<p class="empty">Keine Buchungen in diesem Zeitraum.</p>';
@@ -408,7 +424,7 @@ function adminBericht(){const ys=yearsOf();if(!ui.year||!ys.includes(ui.year))ui
   const catRows=k=>R.cats.filter(c=>c.kind===k).map(c=>`<tr><td>${esc(c.name)}</td><td class="n">${eur2(c.sum)}</td></tr>`).join('')||'<tr><td class="mut">–</td><td></td></tr>';
   return `<div class="top"><h1>Bericht</h1><span class="mut sm">für den Kassenwart</span></div>
   <form class="f"><label>Jahr<select data-c="year">${ys.map(y=>`<option${y===ui.year?' selected':''}>${y}</option>`).join('')}</select></label></form>
-  <div class="verdict${R.res<0?' bad':''}"><div class="os mut sm">Einnahmen-Überschuss-Rechnung ${ui.year}</div><div class="big" style="color:${R.res<0?'var(--acc)':'var(--grn)'}">${R.res<0?'Fehlbetrag '+eur2(-R.res):'Überschuss '+eur2(R.res)}</div></div>
+  <div class="verdict${R.res<0?' bad':''}"><div class="os mut sm">Einnahmen-Überschuss-Rechnung ${ui.year}</div><div class="big" style="color:${R.res<0?'var(--bad)':'var(--grn)'}">${R.res<0?'Fehlbetrag '+eur2(-R.res):'Überschuss '+eur2(R.res)}</div></div>
   <div class="h"><span>Einnahmen</span><span>${eur2(R.inS)}</span></div><table class="rep">${catRows('in')}</table>
   <div class="h"><span>Ausgaben</span><span>${eur2(R.outS)}</span></div><table class="rep">${catRows('out')}</table>
   <div class="h"><span>Bestände</span></div><table class="rep"><tr><th></th><th class="n">Bar</th><th class="n">Konto</th><th class="n">Gesamt</th></tr>
@@ -528,13 +544,15 @@ function adminLeute(){const link=!S.set.code?'(Code fehlt – bitte „Neuer Lin
     <form class="f" data-f="rename" data-id="${esc(sel.id)}" style="margin-top:8px"><label>Name ändern<div style="display:flex;gap:8px"><input name="name" value="${esc(sel.name)}" required maxlength="30"><button class="mk" style="min-height:46px">OK</button></div></label></form>
     ${!sel.guardian?`<div class="row"><span class="t">Geräte-Code<small>Für neues Handy/Browser oder wenn du die Person selbst angelegt hast. Trennt das bisherige Gerät.</small></span>${ui.claimShown&&ui.claimShown.mid===sel.id?`<span class="amt" style="color:var(--yel);user-select:all">${esc(ui.claimShown.c)}</span>`:sure('cc'+sel.id,'Erstellen','claimCode',sel.id,'','mk')}</div>`:''}
     <div class="ctas one">${sure('ar'+sel.id,'Person entfernen (Verlauf bleibt)','archive',sel.id,'','')}</div>`}
-  h+=`<div class="h"><span>Alle</span><span>${kasse()?'offen':''}</span></div>`+ms.map(({m,L})=>`<div class="row tap" data-a="person" data-id="${esc(m.id)}"><span class="t"${m.guardian?' style="padding-left:16px"':''}>${m.guardian?'↳ ':''}${esc(m.name)}<small>${m.guardian?'mit '+esc(nm(m.guardian)):''}${L?(m.guardian?' · ':'')+(m.flat?'Pauschale':eur(P.price)+' pro Besuch'):''}${m.helper?' · Helfer':''}</small></span>${L?`<span class="amt"${L.open>0?' style="color:var(--acc)"':''}>${eur(L.open)}</span>`:''}</div>`).join('');
+  h+=`<div class="h"><span>Alle</span><span>${kasse()?'offen':''}</span></div>`+ms.map(({m,L})=>`<div class="row tap" data-a="person" data-id="${esc(m.id)}"><span class="t"${m.guardian?' style="padding-left:16px"':''}>${m.guardian?'↳ ':''}${esc(m.name)}<small>${m.guardian?'mit '+esc(nm(m.guardian)):''}${L?(m.guardian?' · ':'')+(m.flat?'Pauschale':eur(P.price)+' pro Besuch'):''}${m.helper?' · Helfer':''}</small></span>${L?`<span class="amt"${L.open>0?' style="color:var(--bad)"':''}>${eur(L.open)}</span>`:''}</div>`).join('');
   h+=`<div class="h"><span>Person hinzufügen</span></div><form class="f" data-f="addMember"><div style="display:flex;gap:8px"><input name="name" required maxlength="30" placeholder="Name"><button class="mk" style="min-height:46px">Dazu</button></div>
   <label>Kommt mit (ohne Handy)?<select name="guardian"><option value="">Nein, eigene Person</option>${adults.map(a=>`<option value="${esc(a.id)}">mit ${esc(a.name)}</option>`).join('')}</select></label></form>`;
   return h}
 
 function adminEinst(){const s=S.set,P=S.prices,ms=S.ms;
   let h=`<div class="top"><h1>Einstellungen</h1></div>
+  <div class="h" style="margin-top:8px"><span>Darstellung</span></div>${themeCard()}
+  <div class="h"><span>Termine</span></div>
   <form class="f" data-f="settings">
   <label>Max. Teilnehmer pro Termin<input name="max" type="number" min="1" max="99" value="${esc(s.max)}" required></label>
   <div class="two"><label>Beginn<input type="time" name="start" value="${esc(s.start)}" required></label><label>Ende<input type="time" name="end" value="${esc(s.end)}" required></label></div>
@@ -667,6 +685,7 @@ const OV={
 /* Klick-Aktionen */
 const R={
   ask:async id=>{ui.confirm=id;return 'local'},
+  theme:async id=>{ls.set('halle-theme',id==='light'||id==='dark'?id:'auto');applyTheme();return 'local'},
   tab:async id=>{ui.drafts={};ui.tab=id;ui.sel=null;ui.edit=null;ui.dep=null;ls.set('halle-tab',id);return 'local'},
   sel:async id=>{ui.drafts={};ui.sel=id||null;scrollTo(0,0);return 'local'},
   person:async id=>{ui.drafts={};ui.person=id||null;ui.claimShown=null;return 'local'},
@@ -811,6 +830,8 @@ document.addEventListener('change',e=>{const c=e.target.dataset.c;if(!c)return;
   if(c==='month')ui.month=e.target.value||null;
   ui.confirm=null;render()});
 
+applyTheme();
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
 boot();
 }
 </script>
