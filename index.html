@@ -201,6 +201,7 @@ const status=(sid,mid)=>{const i=list(sid).indexOf(mid);return i<0?null:i<S.set.
 /* Anmeldefenster: Wochentag openDow (1=Mo … 7=So) vor der Woche des Termins, openTime Berliner Zeit */
 function opensAt(date){const iso=(pd(date).getDay()+6)%7+1,mon=add(date,-(iso-1));return {date:add(mon,-(8-S.set.openDow)),time:S.set.openTime}}
 const isOpen=date=>{const o=opensAt(date);return berlin().slice(0,16)>=o.date+' '+o.time};
+const nextReg=()=>{let d=today();while(![1,2].includes(pd(d).getDay()))d=add(d,1);return d};
 const openLabel=date=>{const o=opensAt(date);return fd(o.date)+' '+o.time+' Uhr'};
 
 /* ---------- Geld (nur Kasse) ---------- */
@@ -308,7 +309,7 @@ function viewMember(mid){const m=member(mid);if(!m)return viewJoin();
   h+=`<p class="empty sm">Eintragen geht jeweils ab ${esc(WDL[S.set.openDow])} ${esc(S.set.openTime)} Uhr für die Termine der Folgewoche.</p>`;
   h+=`<div class="h"><span>Meine Mitkommenden</span><span>${ks.length}</span></div>`+
     ks.map(k=>`<div class="row"><span class="t">${esc(k.name)}</span>${sure('rk'+k.id,'Entfernen','removeKid',k.id,'','mk gr')}</div>`).join('')+
-    `<form class="f" data-f="addKid" style="margin-top:8px"><label>Person ohne Handy, z. B. dein Kind<div style="display:flex;gap:8px"><input name="name" required maxlength="30" placeholder="Name"><button class="mk" style="min-height:46px">Dazu</button></div></label></form>
+    (isOpen(nextReg())?`<form class="f" data-f="addKid" style="margin-top:8px"><label>Person ohne Handy, z. B. dein Kind<div style="display:flex;gap:8px"><input name="name" required maxlength="30" placeholder="Name"><button class="mk" style="min-height:46px">Dazu</button></div></label></form>`:`<p class="empty sm">Neue Mitkommende kannst du ab ${esc(openLabel(nextReg()))} anlegen.</p>`)+`
     <p class="empty sm">Jede Person belegt einen eigenen Platz. Bezahlt wird nicht in der App, sondern direkt beim Verwalter.</p>`;
   h+=`<div class="h"><span>Darstellung</span></div>`+themeCard();
   return h}
