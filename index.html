@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://bnpfkgwyfzvssqxkheqb.supabase.co; connect-src 'self' https://bnpfkgwyfzvssqxkheqb.supabase.co wss://bnpfkgwyfzvssqxkheqb.supabase.co; worker-src 'self' blob:; frame-src blob: https://bnpfkgwyfzvssqxkheqb.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121212">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -554,7 +556,7 @@ function adminLeute(){const link=!S.set.code?'(Code fehlt – bitte „Neuer Lin
     ${sel.guardian?`<div class="note">Kommt mit ${esc(nm(sel.guardian))}. ${esc(nm(sel.guardian))} trägt diese Person ein.</div>`:''}
     <div class="row"${sel.guardian?' hidden':''}><span class="t">Darf Warteliste sehen<small>Helfer sehen die Warteliste aller Termine. Wartende sehen sonst nur ihren eigenen Platz.</small></span><button class="mk${sel.helper?' on':''}" data-a="helper" data-id="${esc(sel.id)}">${sel.helper?'Ja ✓':'Nein'}</button></div>
     <form class="f" data-f="rename" data-id="${esc(sel.id)}" style="margin-top:8px"><label>Name ändern<div style="display:flex;gap:8px"><input name="name" value="${esc(sel.name)}" required maxlength="30"><button class="mk" style="min-height:46px">OK</button></div></label></form>
-    ${!sel.guardian?`<div class="row"><span class="t">Geräte-Code<small>Für neues Handy/Browser oder wenn du die Person selbst angelegt hast. Trennt das bisherige Gerät.</small></span>${ui.claimShown&&ui.claimShown.mid===sel.id?`<span class="amt" style="color:var(--yel);user-select:all">${esc(ui.claimShown.c)}</span>`:sure('cc'+sel.id,'Erstellen','claimCode',sel.id,'','mk')}</div>`:''}
+    ${!sel.guardian?`<div class="row"><span class="t">Geräte-Code<small>Für neues Handy/Browser oder wenn du die Person selbst angelegt hast. Trennt das bisherige Gerät. Gilt 48 Stunden.</small></span>${ui.claimShown&&ui.claimShown.mid===sel.id?`<span class="amt" style="color:var(--yel);user-select:all">${esc(ui.claimShown.c)}</span>`:sure('cc'+sel.id,'Erstellen','claimCode',sel.id,'','mk')}</div>`:''}
     <div class="ctas one">${sure('ar'+sel.id,'Person entfernen (Verlauf bleibt)','archive',sel.id,'','')}</div>`}
   h+=`<div class="h"><span>Alle</span><span>${kasse()?'offen':''}</span></div>`+ms.map(({m,L})=>`<div class="row tap" data-a="person" data-id="${esc(m.id)}"><span class="t"${m.guardian?' style="padding-left:16px"':''}>${m.guardian?'↳ ':''}${esc(m.name)}<small>${m.guardian?'mit '+esc(nm(m.guardian)):''}${L?(m.guardian?' · ':'')+(m.flat?'Pauschale':eur(P.price)+' pro Besuch'):''}${m.helper?' · Helfer':''}</small></span>${L?`<span class="amt"${L.open>0?' style="color:var(--bad)"':''}>${eur(L.open)}</span>`:''}</div>`).join('');
   h+=`<div class="h"><span>Person hinzufügen</span></div><form class="f" data-f="addMember"><div style="display:flex;gap:8px"><input name="name" required maxlength="30" placeholder="Name"><button class="mk" style="min-height:46px">Dazu</button></div>
