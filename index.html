@@ -350,7 +350,7 @@ function adminSession(s){const sid=s.id,t=today(),c=conf(sid),w=wait(sid);
     ${ui.confirm==='rm'+id?`<button class="mk red on" data-a="adminLeave" data-id="${esc(sid)}" data-x="${esc(id)}">Sicher?</button>`:`<button class="mk red" data-a="ask" data-id="rm${esc(id)}" aria-label="Von Liste nehmen">✕</button>`}</div>`};
   return `<div class="top"><div><button class="mk gr" data-a="sel" data-id="">← Zurück</button></div><span class="mut sm">${s.extra?'Extra-Termin':'Regeltermin'}</span></div>
   <div class="score"><div class="os">${esc(s.sport)} · ${fd(s.date)}</div><div class="n">${presentCount(sid)}<span>/${c.length}</span></div><small class="mut">da / Zusagen · ${esc(s.start)}–${esc(s.end)} · ${esc(s.loc)}${s.cancelled?' · ABGESAGT':''}</small></div>
-  ${s.date>=t&&!isOpen(s.date)?`<div class="note">Teilnehmer können sich ab ${esc(openLabel(s.date))} eintragen. Du kannst schon jetzt Personen hinzufügen.</div>`:''}
+  ${s.date>=t&&!isOpen(s.date)?`<div class="note">Eintragen geht ab ${esc(openLabel(s.date))} – auch für Verwalter.</div>`:''}
   <div class="ctas">${s.cancelled?`<button class="go" data-a="uncancel" data-id="${esc(sid)}">Wieder ansetzen</button>`:sure('cx'+sid,'Absagen','cancel',sid,'','on')}
   <button data-a="swapSport" data-id="${esc(sid)}">Sport tauschen</button></div>
   ${!s.cancelled&&presentCount(sid)&&kasse()?`<div class="note">Achtung: Bei Absage werden die ${presentCount(sid)} als „da“ markierten Besuche nicht abgerechnet.</div>`:''}
@@ -359,7 +359,7 @@ function adminSession(s){const sid=s.id,t=today(),c=conf(sid),w=wait(sid);
   ${c.map(id=>prow(id,'')).join('')||'<p class="empty">Noch keine Zusagen.</p>'}
   ${w.length?`<div class="h"><span>Warteliste</span><span>${w.length}</span></div>`+w.map((id,i)=>prow(id,(i+1)+'. ')).join(''):''}
   ${extraPresent.length?`<div class="h"><span>Ohne Zusage da</span></div>`+extraPresent.map(id=>prow(id,'')).join(''):''}
-  ${others.length?`<div class="h"><span>Person hinzufügen</span></div><form class="f" data-f="addTo" data-id="${esc(sid)}"><div style="display:flex;gap:8px"><select name="mid">${others.map(m=>`<option value="${esc(m.id)}">${esc(dn(m.id))}</option>`).join('')}</select><button class="mk" style="min-height:46px">Dazu</button></div></form>`:''}
+  ${others.length&&isOpen(s.date)?`<div class="h"><span>Person hinzufügen</span></div><form class="f" data-f="addTo" data-id="${esc(sid)}"><div style="display:flex;gap:8px"><select name="mid">${others.map(m=>`<option value="${esc(m.id)}">${esc(dn(m.id))}</option>`).join('')}</select><button class="mk" style="min-height:46px">Dazu</button></div></form>`:''}
   ${s.extra?`<div class="ctas one" style="margin-top:20px">${sure('del'+sid,'Extra-Termin löschen','delExtra',sid,'','')}</div>`:''}
   ${s.date>t?'<div class="note">Anwesenheit kann vorab schon gesetzt werden. Abgerechnet wird nur, wer als „da“ markiert ist.</div>':''}`}
 
